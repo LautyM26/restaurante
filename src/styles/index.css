@@ -309,3 +309,35 @@
     transform: none;
   }
 }
+
+/* Panel (plan §9.5 KpiStrip y §9.6): divisor diagonal entre cifras, solo desde 768 px, y escala tipográfica
+   mayor en monitores grandes (≥ 1600 px, P19). */
+@layer components {
+  .kpi-divider {
+    display: none;
+  }
+
+  @media (min-width: 768px) {
+    .kpi-divider {
+      display: block;
+      position: absolute;
+      top: 50%;
+      right: 0;
+      width: 4rem;
+      height: 1px;
+      background-color: var(--color-hairline);
+      transform: translateX(50%) rotate(20deg);
+      pointer-events: none;
+    }
+
+    .kpi-divider[data-tilt="down"] {
+      transform: translateX(50%) rotate(-20deg);
+    }
+  }
+}
+
+@media (min-width: 1600px) {
+  html.panel {
+    font-size: 112.5%;
+  }
+}

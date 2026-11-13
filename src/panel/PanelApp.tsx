@@ -1,22 +1,34 @@
-// Raíz del panel de cocina y salón (plan §3). Hasta T3: servicios, idioma, movimiento y la puerta de autenticación;
-// con sesión se muestra un contenido provisorio. Las tareas siguientes suman estación, tablero y alertas debajo de AuthGate.
+// Raíz del panel de cocina y salón (plan §3): servicios, idioma, movimiento, puerta de autenticación y, con sesión,
+// estación (StationGate) + cáscara (PanelShell). Las tareas siguientes suman tablero y alertas debajo de StationGate.
+import { useEffect } from 'react'
 import { MotionConfig } from 'motion/react'
 import { I18nProvider } from '../i18n/I18nContext'
 import type { PanelServices } from '../services/contracts'
 import { PanelServicesProvider } from '../services/PanelServicesContext'
 import { AuthProvider } from './auth/AuthContext'
 import { AuthGate } from './auth/AuthGate'
+import { PanelShell } from './shell/PanelShell'
+import { StationProvider } from './station/StationContext'
+import { StationGate } from './station/StationGate'
 
 export function PanelApp({ services }: { services: PanelServices }) {
+  // Activa la escala tipográfica mayor del panel en monitores grandes (`html.panel`, plan §9.6).
+  useEffect(() => {
+    document.documentElement.classList.add('panel')
+    return () => document.documentElement.classList.remove('panel')
+  }, [])
+
   return (
     <PanelServicesProvider services={services}>
       <I18nProvider>
         <MotionConfig reducedMotion="user">
           <AuthProvider>
             <AuthGate>
-              <main className="grid min-h-svh place-items-center bg-coal-950 px-4 text-bone-50">
-                <h1 className="font-display text-3xl font-extrabold">Panel · Fogón</h1>
-              </main>
+              <StationProvider>
+                <StationGate>
+                  <PanelShell />
+                </StationGate>
+              </StationProvider>
             </AuthGate>
           </AuthProvider>
         </MotionConfig>

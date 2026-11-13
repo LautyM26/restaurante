@@ -57,7 +57,7 @@
   - **Skills:** `ui-ux-pro-max` (formularios, autenticación accesible WCAG 3.3.8), `frontend-design` y `design-taste-frontend` (composición del ingreso), `animate` + `motion` (entrada y modal), `emil-design-eng`, `mobile-native` (inputs de 16 px, teclado), `ponytail`. Al cerrar: revisión de seguridad del diff (skill de entorno `security-review`) adjunta al reporte (plan §15.8).
   - **Hecho cuando:** `/panel.html` sin sesión muestra solo el ingreso; con `demo@fogon.test` / `fogon` entra; recargar no vuelve a pedir la contraseña; `revokeSession()` muestra el modal crítico; `npm test` en verde; la aprobación del usuario figura en el reporte.
 
-- [ ] **T4. Estación y cáscara del panel: barra de tres píldoras, resumen de cifras y cuenta**
+- [x] **T4. Estación y cáscara del panel: barra de tres píldoras, resumen de cifras y cuenta**
   - **Requisitos:** RF8 (cerrar sesión con confirmación), RF10, RF11, RF12, RF19 (presentación), RF59; RNF1, RNF2, RNF12 (plan §3, §9.5 PanelTopBar/AccountMenu/KpiStrip/StationPicker, §9.6).
   - **Tests primero (rojo):**
     - `tests/panel/station/StationContext.test.tsx`: sin valor → `null`; elegir guarda en `safeStorage`; recarga la recuerda; storage que lanza error funciona en memoria; cerrar sesión no la borra.
