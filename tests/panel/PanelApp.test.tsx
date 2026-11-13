@@ -45,6 +45,15 @@ describe('PanelApp (con sesión)', () => {
     expect(screen.getByText('Reconectando…')).toBeInTheDocument()
   })
 
+  it('el panel muestra el tablero real: la comanda demorada cuenta en el resumen y aparece en su columna (RF47)', async () => {
+    localStorage.setItem(STATION_STORAGE_KEY, 'kitchen')
+    const old = makeBoardOrder('pending', { id: 'old', code: 'OLD1', createdAt: new Date(Date.now() - 12 * 60_000).toISOString() })
+    renderPanel(<PanelApp services={servicesFor(createFakeAuthService(), [old])} />)
+    expect(await screen.findByRole('article', { name: /OLD1/ })).toBeInTheDocument()
+    expect(screen.getByText('1 demorada')).toBeInTheDocument()
+    expect(screen.getByText('Demorada · 12 min')).toBeInTheDocument()
+  })
+
   it('marca <html> con la clase panel mientras está montado', () => {
     const { unmount } = renderPanel(<PanelApp services={servicesFor()} />)
     expect(document.documentElement).toHaveClass('panel')

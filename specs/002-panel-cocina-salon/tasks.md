@@ -85,7 +85,7 @@
   - **Skills:** `ponytail` (sin librería de estado ni de datos remotos), `systematic-debugging` (carreras entre carga, eventos y respuestas), `ui-ux-pro-max` (estado "en vivo" honesto y desactualizado).
   - **Hecho cuando:** dos pestañas (carta + panel) quedan consistentes ante envíos, cambios con `__demo.setStatus` y cortes de conexión; `npm test` en verde.
 
-- [ ] **T6. Tablero Kanban: columnas, tarjeta "comanda", acción principal y cancelación**
+- [x] **T6. Tablero Kanban: columnas, tarjeta "comanda", acción principal y cancelación**
   - **Requisitos:** RF13-RF22, RF24, RF25, RF35 (sello y "Entendido"), RF39 (foco en la tarjeta), RF47 (marca); RNF1-RNF3, RNF10, RNF11 (plan §9.5 KanbanColumn/OrderTicket/PillAction/Dialog, §9.6, §10).
   - **Tests primero (rojo):**
     - `tests/ui/PillAction.test.tsx`: es `<button>` con texto; flecha `aria-hidden`; `loading` → `aria-busy` y "Guardando" y no dispara; deshabilitado no dispara; alto de 56 px por clase.

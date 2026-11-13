@@ -52,6 +52,15 @@ export interface BoardApi {
   acknowledgeCancel: (id: string) => void
   /** Vuelve a cargar el tablero tras un error. */
   reload: () => void
+  /** Último pedido de llevar la vista a una tarjeta (RF39); `nonce` cambia aunque se pida el mismo id dos veces. */
+  focusRequest: FocusRequest | null
+  /** Pide llevar la vista a la tarjeta (cambia de columna en celular), enfocarla y resaltarla ("Ver", RF39). */
+  focusOrder: (id: string) => void
+}
+
+export interface FocusRequest {
+  id: string
+  nonce: number
 }
 
 interface Entry {
@@ -95,6 +104,7 @@ export function BoardProvider({
   const [attempt, setAttempt] = useState(0)
   const [lastUpdatedAt, setLastUpdatedAt] = useState<number | null>(null)
   const [version, bump] = useReducer((n: number) => n + 1, 0)
+  const [focusRequest, setFocusRequest] = useState<FocusRequest | null>(null)
 
   // Lo vigente para los callbacks de servicio, que viven más que un render.
   const stationRef = useRef(station)
@@ -349,6 +359,8 @@ export function BoardProvider({
     bump()
   }, [])
 
+  const focusOrder = useCallback((id: string) => setFocusRequest((last) => ({ id, nonce: (last?.nonce ?? 0) + 1 })), [])
+
   const value = useMemo<BoardApi>(() => {
     const items: BoardItem[] = []
     for (const [id, entry] of entries.current) {
@@ -368,10 +380,10 @@ export function BoardProvider({
       station,
       now,
     )
-    return { status, items, counts, now, connection, frozen, lastUpdatedAt, move, acknowledgeCancel, reload }
+    return { status, items, counts, now, connection, frozen, lastUpdatedAt, move, acknowledgeCancel, reload, focusRequest, focusOrder }
     // `version` invalida el cálculo cuando cambian las refs (comandas y movimientos en curso).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [version, status, station, now, connection, frozen, lastUpdatedAt, move, acknowledgeCancel, reload])
+  }, [version, status, station, now, connection, frozen, lastUpdatedAt, move, acknowledgeCancel, reload, focusRequest, focusOrder])
 
   return <BoardContext.Provider value={value}>{children}</BoardContext.Provider>
 }

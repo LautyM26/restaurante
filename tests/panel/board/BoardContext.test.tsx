@@ -536,3 +536,19 @@ describe('BoardProvider: demora (plan §5.7)', () => {
     expect(vi.getTimerCount()).toBe(0)
   })
 })
+
+describe('BoardProvider: pedido de foco para "Ver" (RF39)', () => {
+  it('arranca sin pedido y cada focusOrder deja el id y un número que cambia, aunque sea el mismo id', async () => {
+    const s = setup([fresh('pending', { id: 'a' })])
+    await ready(s)
+    expect(s.board().focusRequest).toBeNull()
+    act(() => s.board().focusOrder('a'))
+    const first = s.board().focusRequest
+    expect(first).toMatchObject({ id: 'a' })
+    act(() => s.board().focusOrder('a'))
+    expect(s.board().focusRequest).toMatchObject({ id: 'a' })
+    expect(s.board().focusRequest?.nonce).not.toBe(first?.nonce)
+    act(() => s.board().focusOrder('b'))
+    expect(s.board().focusRequest).toMatchObject({ id: 'b' })
+  })
+})

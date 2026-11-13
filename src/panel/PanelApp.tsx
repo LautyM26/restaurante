@@ -7,7 +7,7 @@ import type { PanelServices } from '../services/contracts'
 import { PanelServicesProvider } from '../services/PanelServicesContext'
 import { AuthProvider } from './auth/AuthContext'
 import { AuthGate } from './auth/AuthGate'
-import { BoardProvider, useBoard } from './board/BoardContext'
+import { BoardProvider } from './board/BoardContext'
 import { PanelShell } from './shell/PanelShell'
 import { StationProvider, useStation } from './station/StationContext'
 import { StationGate } from './station/StationGate'
@@ -18,14 +18,9 @@ function BoardArea() {
   if (!station) return null
   return (
     <BoardProvider key={station} station={station}>
-      <ConnectedShell />
+      <PanelShell />
     </BoardProvider>
   )
-}
-
-function ConnectedShell() {
-  const { counts, lastUpdatedAt } = useBoard()
-  return <PanelShell counts={counts} updatedAt={lastUpdatedAt} />
 }
 
 export function PanelApp({ services }: { services: PanelServices }) {

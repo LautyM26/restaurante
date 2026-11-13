@@ -1,6 +1,6 @@
 // Resumen de cifras (plan §9.5 KpiStrip, RF19): cifras gigantes sin cajas, con divisores diagonales decorativos
 // entre ellas (ocultos en celular). Cada cifra también es texto ("3 nuevas") para el lector de pantalla.
-// Las cifras reales llegan desde `boardCounts` (T6); acá solo se presentan.
+// Las cifras reales las calcula `boardCounts` en el estado del tablero y llegan por `counts` (T6); acá solo se presentan.
 import type { BoardCounts, Station } from '../../domain/board'
 import { useI18n } from '../../i18n/I18nContext'
 

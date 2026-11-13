@@ -1,7 +1,8 @@
 import { screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import type { BoardCounts } from '../../../src/domain/board'
-import type { Station } from '../../../src/domain/board'
+import { boardCounts } from '../../../src/domain/board'
+import type { BoardCounts, Station } from '../../../src/domain/board'
+import { makeBoardOrder } from '../../fixtures/boardOrders'
 import { I18nProvider } from '../../../src/i18n/I18nContext'
 import { KpiStrip } from '../../../src/panel/shell/KpiStrip'
 import { expectNoA11yViolations, renderPanel } from '../../panelUtils'
@@ -47,6 +48,28 @@ describe('KpiStrip', () => {
     const dividers = container.querySelectorAll('.kpi-divider')
     expect(dividers).toHaveLength(3)
     dividers.forEach((d) => expect(d).toHaveAttribute('aria-hidden', 'true'))
+  })
+
+  it('muestra las cifras reales de boardCounts sobre comandas verdaderas (nuevas, en curso, listas y demoradas)', () => {
+    const now = Date.parse('2026-10-11T12:30:00.000Z')
+    const old = '2026-10-11T12:00:00.000Z' // 30 min: demorada si sigue en pending
+    const orders = [
+      makeBoardOrder('pending', { id: 'a', createdAt: old }),
+      makeBoardOrder('pending', { id: 'b', createdAt: '2026-10-11T12:28:00.000Z' }),
+      makeBoardOrder('accepted', { id: 'c', createdAt: old }),
+      makeBoardOrder('preparing', { id: 'd', createdAt: old }),
+      makeBoardOrder('preparing', { id: 'e', createdAt: old }),
+      makeBoardOrder('ready', { id: 'f', createdAt: old }),
+    ]
+    const { rerender } = renderPanel(strip('kitchen', boardCounts(orders, 'kitchen', now)))
+    expect(screen.getByText('2 nuevas')).toBeInTheDocument()
+    expect(screen.getByText('3 en preparación')).toBeInTheDocument()
+    expect(screen.getByText('1 lista')).toBeInTheDocument()
+    expect(screen.getByText('1 demorada')).toBeInTheDocument()
+    rerender(strip('floor', boardCounts(orders, 'floor', now)))
+    expect(screen.getByText('1 lista')).toBeInTheDocument()
+    expect(screen.getByText('5 en cocina')).toBeInTheDocument()
+    expect(screen.getByText('1 demorada')).toBeInTheDocument()
   })
 
   it('no tiene violaciones de accesibilidad', async () => {
