@@ -3,6 +3,7 @@ import type { CreateOrderInput, Order } from '../../src/domain/types'
 import { ServiceError } from '../../src/services/contracts'
 import { installDemoHelpers } from '../../src/services/mock/demoHelpers'
 import type { DemoHelpers } from '../../src/services/mock/demoHelpers'
+import { createMockAuthService } from '../../src/services/mock/mockAuthService'
 import { createMockMenuService } from '../../src/services/mock/mockMenuService'
 import { createMockOrderService } from '../../src/services/mock/mockOrderService'
 import { createSafeStorage } from '../../src/services/storage'
@@ -65,6 +66,54 @@ describe('instalación (solo con DEV)', () => {
 
     expect(result).toBeUndefined()
     expect(target.__demo).toBeUndefined()
+  })
+})
+
+describe('ayudas del panel: expireToken y revokeSession (solo DEV, plan §7.4)', () => {
+  function panelSetup(isDev = true) {
+    const backing = createMemoryStorage()
+    const storage = createSafeStorage(() => backing)
+    const menuService = createMockMenuService({ storage, latencyMs: 0 })
+    const orderService = createMockOrderService({ storage, latencyMs: 0, autoAdvance: false, menuService, channelFactory: undefined })
+    const authService = createMockAuthService({ storage, latencyMs: 0 })
+    const target: { __demo?: DemoHelpers } = {}
+    const demo = installDemoHelpers({ menuService, orderService, authService }, { isDev, target })
+    return { authService, target, demo }
+  }
+
+  it('en DEV con authService suma expireToken y revokeSession a window.__demo', () => {
+    const { target, demo } = panelSetup()
+    expect(Object.keys(demo!).sort()).toEqual([
+      'advance', 'expireToken', 'list', 'reset', 'revokeSession', 'setAvailable', 'setPrice', 'setStatus',
+    ])
+    expect(target.__demo).toBe(demo)
+  })
+
+  it('fuera de DEV no instala nada, tampoco las del panel', () => {
+    const { target, demo } = panelSetup(false)
+    expect(demo).toBeUndefined()
+    expect(target.__demo).toBeUndefined()
+  })
+
+  it('expireToken: el próximo getAccessToken renueva y la sesión sigue', async () => {
+    const { authService, demo } = panelSetup()
+    await authService.login('demo@fogon.test', 'fogon')
+    const first = await authService.getAccessToken()
+
+    demo!.expireToken!()
+
+    expect(await authService.getAccessToken()).not.toBe(first)
+    expect(authService.getState().status).toBe('signedIn')
+  })
+
+  it('revokeSession: el próximo getAccessToken da null y el estado pasa a expired', async () => {
+    const { authService, demo } = panelSetup()
+    await authService.login('demo@fogon.test', 'fogon')
+
+    demo!.revokeSession!()
+
+    expect(await authService.getAccessToken()).toBeNull()
+    expect(authService.getState().status).toBe('expired')
   })
 })
 

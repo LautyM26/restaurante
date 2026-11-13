@@ -6,7 +6,13 @@ import '@fontsource/barlow/latin-400.css'
 import '@fontsource/barlow/latin-500.css'
 import '@fontsource/barlow/latin-600.css'
 import '../styles/index.css'
+import { createPanelServices } from '../services'
+import { installDemoHelpers } from '../services/mock/demoHelpers'
 import { PanelApp } from './PanelApp'
+
+// Ayudas de consola (solo en desarrollo): las de la 001 más `expireToken` y `revokeSession`.
+const { raw, authService } = createPanelServices()
+installDemoHelpers({ ...raw, authService })
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

@@ -30,7 +30,7 @@
   - **Skills:** `ponytail` (funciones mínimas, sin dependencias nuevas), `systematic-debugging` (si falla el build multipágina), `ui-ux-pro-max` (prioridades de alertas y tiempos de avisos).
   - **Hecho cuando:** el dominio es puro (sin React, DOM ni almacenamiento), la tabla §3.4 está cubierta fila por fila, `npm run build` genera `dist/index.html` y `dist/panel.html`, y `npm test` está en verde sin tocar los tests de la 001.
 
-- [ ] **T2. 🔒 Servicios de autenticación: contrato, mock, decorador y ayudas de demo** — *requiere aprobación explícita del usuario antes de implementar*
+- [x] **T2. 🔒 Servicios de autenticación: contrato, mock, decorador y ayudas de demo** — *requiere aprobación explícita del usuario antes de implementar*
   - **Requisitos:** RF1, RF4 (errores tipados), RF6, RF7, RF9 (lado servicio); RNF6, RNF7, RNF8 (plan §5.1-§5.2, §7.1-§7.4, §15).
   - **Decisiones aplicadas (2026-10-20):** P2 (rutas `/api/auth/*` propias del backend), P3 (token en memoria + cookie `httpOnly`), P4, P5 (correo + contraseña) y P20; K3 (slug del restaurante en una sola configuración). La aprobación de la spec no reemplaza la aprobación para implementar esta tarea (regla 8).
   - **Tests primero (rojo):**

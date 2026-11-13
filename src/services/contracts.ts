@@ -20,6 +20,10 @@ export type ServiceErrorCode =
   | 'IDEMPOTENCY_CONFLICT'
   | 'INVALID_TRANSITION'
   | 'STATUS_CONFLICT'
+  // Autenticación del personal (Spec 002, plan §7.1)
+  | 'UNAUTHORIZED'
+  | 'INVALID_CREDENTIALS'
+  | 'RATE_LIMITED'
 
 export interface ServiceErrorDetails {
   /** LINES_REJECTED: cada línea rechazada con su motivo. */
@@ -29,6 +33,8 @@ export interface ServiceErrorDetails {
   priceLines?: { lineId: string; unitPriceCents: number }[]
   /** STATUS_CONFLICT: el pedido tal como está ahora. */
   order?: Order
+  /** RATE_LIMITED: segundos hasta poder volver a intentar el ingreso. */
+  retryAfterSec?: number
 }
 
 /** Error tipado de los servicios; la interfaz lo traduce a mensajes (plan §7.1). */
@@ -71,6 +77,48 @@ export interface OrderService {
 export interface Services {
   menuService: MenuService
   orderService: OrderService
+}
+
+/** Persona del personal que ingresó al panel (Spec 002, plan §7.1). */
+export interface StaffUser {
+  id: string
+  name: string
+  email: string
+  restaurant: { slug: string; name: string }
+}
+
+/** Sesión del personal tal como la ve la interfaz: SIN token (solo vive dentro de `AuthService`, plan §15.1). */
+export interface StaffSession {
+  user: StaffUser
+  expiresAt: string
+}
+
+export type AuthState =
+  | { status: 'restoring' }
+  | { status: 'signedOut' }
+  | { status: 'signedIn'; session: StaffSession }
+  | { status: 'expired'; user: StaffUser }
+
+export interface AuthService {
+  getState(): AuthState
+  subscribe(listener: (state: AuthState) => void): () => void
+  /** Al abrir el panel: recupera la sesión con lo que haya guardado (cookie de renovación en el real). */
+  restore(): Promise<AuthState>
+  /** Rechaza con INVALID_CREDENTIALS | RATE_LIMITED | NETWORK | SERVER. */
+  login(email: string, password: string): Promise<StaffSession>
+  /** Siempre limpia lo local, aunque falle la red. */
+  logout(): Promise<void>
+  /** SOLO para adaptadores y `withStaffAuth`. Renueva si vence en menos de 60 s; `null` si la sesión no es renovable. */
+  getAccessToken(): Promise<string | null>
+  /** El servidor respondió 401: intenta renovar una vez; `false` deja el estado en 'expired'. */
+  handleUnauthorized(): Promise<boolean>
+}
+
+/** Lo que usa el panel del personal (Spec 002). Las tareas siguientes suman la conexión y las llamadas de mesa. */
+export interface PanelServices {
+  /** Ya envuelto con `withStaffAuth`: ninguna operación del personal sale sin sesión. */
+  orderService: OrderService
+  authService: AuthService
 }
 
 // Extensión reservada para la Spec 002 ("Llamar al mozo", RNF9). NO se implementa en la 001:

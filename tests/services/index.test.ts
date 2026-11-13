@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { buildMockServices, createServices, readMockConfig } from '../../src/services'
+import { buildMockServices, createPanelServices, createServices, readMockConfig } from '../../src/services'
 import { createSafeStorage } from '../../src/services/storage'
 import { createFakeChannelHub } from '../fixtures/fakeChannel'
 import { createMemoryStorage } from '../fixtures/storage'
@@ -81,5 +81,37 @@ describe('createServices', () => {
     expect(createServices()).toBe(services)
     expect(typeof services.menuService.getMenu).toBe('function')
     expect(typeof services.orderService.subscribe).toBe('function')
+  })
+})
+
+describe('createPanelServices', () => {
+  it('devuelve una sola instancia por página', () => {
+    expect(createPanelServices()).toBe(createPanelServices())
+  })
+
+  it('comparte storage y canal con createServices: un pedido de la carta aparece en el panel', async () => {
+    const panel = createPanelServices()
+    const cart = createServices()
+    expect(panel.authService.getState().status).toBe('restoring')
+    await panel.authService.login('demo@fogon.test', 'fogon')
+
+    const received: string[] = []
+    panel.orderService.subscribe((e) => received.push(e.order.id), { kind: 'staff' })
+
+    const order = await cart.orderService.createOrder({
+      clientRequestId: 'panel-share-1',
+      tableId: 3,
+      items: [{ lineId: 'l1', dishId: 'flan', quantity: 1, selection: {} }],
+      expectedTotalCents: 590000,
+    })
+
+    expect((await panel.orderService.listOrders({})).map((o) => o.id)).toContain(order.id)
+    expect(received).toContain(order.id)
+  })
+
+  it('el orderService del panel exige sesión para las operaciones del personal (RF1)', async () => {
+    const { orderService, authService } = createPanelServices()
+    await authService.logout()
+    await expect(orderService.listOrders({})).rejects.toMatchObject({ code: 'UNAUTHORIZED' })
   })
 })
