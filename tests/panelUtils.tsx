@@ -5,6 +5,8 @@ import { PanelServicesProvider } from '../src/services/PanelServicesContext'
 import { createFakeAuthService } from './fixtures/fakeAuthService'
 import type { FakeAuthService } from './fixtures/fakeAuthService'
 import { createFakeOrderService } from './fixtures/fakeOrderService'
+import { createFakeRealtimeStatus } from './fixtures/fakeRealtimeStatus'
+import type { FakeRealtimeStatus } from './fixtures/fakeRealtimeStatus'
 import { renderWithProviders } from './utils'
 
 export { expectNoA11yViolations } from './utils'
@@ -20,14 +22,17 @@ export function renderPanel(ui: ReactElement) {
  */
 export function renderPanelAuth(
   ui: ReactElement,
-  { authService = createFakeAuthService() }: { authService?: FakeAuthService } = {},
+  {
+    authService = createFakeAuthService(),
+    realtime = createFakeRealtimeStatus(),
+  }: { authService?: FakeAuthService; realtime?: FakeRealtimeStatus } = {},
 ) {
-  const services = { orderService: createFakeOrderService(), authService }
+  const services = { orderService: createFakeOrderService(), authService, realtime }
   const result = renderWithProviders(
     <PanelServicesProvider services={services}>
       <AuthProvider>{ui}</AuthProvider>
     </PanelServicesProvider>,
     { i18n: true },
   )
-  return { ...result, authService }
+  return { ...result, authService, realtime }
 }

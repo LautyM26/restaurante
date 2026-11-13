@@ -164,6 +164,11 @@ export const en = {
   'panel.kpi.delayed': 'Delayed',
   'panel.kpi.delayed.count_one': '{count} delayed',
   'panel.kpi.delayed.count_other': '{count} delayed',
+  'panel.connection.live': 'Live',
+  'panel.connection.connecting': 'Reconnecting…',
+  'panel.connection.offline': 'Offline',
+  'panel.connection.updated': 'Updated {time}',
+  'panel.connection.banner': 'Offline for a while. What you see may be out of date and changes are not saved. We keep trying to reconnect.',
 
   // Dietary tags on dishes
   'tag.vegetarian': 'Vegetarian',

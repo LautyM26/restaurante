@@ -6,6 +6,8 @@ import type { MockAuthService } from './mock/mockAuthService'
 import { createMockMenuService } from './mock/mockMenuService'
 import type { MockMenuService } from './mock/mockMenuService'
 import { createMockOrderService } from './mock/mockOrderService'
+import { createMockRealtimeStatus } from './mock/mockRealtimeStatus'
+import type { MockRealtimeStatus } from './mock/mockRealtimeStatus'
 import type { ChannelFactory, MockOrderService } from './mock/mockOrderService'
 import { createLocalStorage } from './storage'
 import type { SafeStorage } from './storage'
@@ -64,6 +66,7 @@ export function createServices(): MockServices {
 
 export interface MockPanelServices extends PanelServices {
   authService: MockAuthService
+  realtime: MockRealtimeStatus
   /** Los servicios sin envolver, para las ayudas de demo (que editan la carta y los pedidos sin sesión). */
   raw: MockServices
 }
@@ -79,7 +82,12 @@ export function createPanelServices(): MockPanelServices {
   if (!panelInstance) {
     const raw = createServices()
     const authService = createMockAuthService({ latencyMs: readMockConfig(import.meta.env).latencyMs })
-    panelInstance = { raw, authService, orderService: withStaffAuth(raw.orderService, authService) }
+    panelInstance = {
+      raw,
+      authService,
+      realtime: createMockRealtimeStatus(),
+      orderService: withStaffAuth(raw.orderService, authService),
+    }
   }
   return panelInstance
 }

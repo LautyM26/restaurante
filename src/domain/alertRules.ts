@@ -37,6 +37,8 @@ export interface AlertDraft {
   validWhile?: { orderId: string; status: OrderStatus }
   /** Duración propia; por defecto según la prioridad. */
   ttlMs?: number
+  /** Lo que hace el botón de la alerta ("Reintentar", "Deshacer"); la interfaz lo ofrece si existe. */
+  action?: () => void
 }
 
 /** Cancelar una comanda en esta etapa exige confirmación explícita (RF35). */

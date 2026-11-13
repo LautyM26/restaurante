@@ -5,6 +5,7 @@ import { installDemoHelpers } from '../../src/services/mock/demoHelpers'
 import type { DemoHelpers } from '../../src/services/mock/demoHelpers'
 import { createMockAuthService } from '../../src/services/mock/mockAuthService'
 import { createMockMenuService } from '../../src/services/mock/mockMenuService'
+import { createMockRealtimeStatus } from '../../src/services/mock/mockRealtimeStatus'
 import { createMockOrderService } from '../../src/services/mock/mockOrderService'
 import { createSafeStorage } from '../../src/services/storage'
 import { createFakeChannelHub } from '../fixtures/fakeChannel'
@@ -223,5 +224,51 @@ describe('reset', () => {
     expect(await demo.list()).toEqual([])
     const flan = (await menuService.getMenu()).dishes.find((d) => d.id === 'flan')
     expect(flan?.priceCents).toBe(590000)
+  })
+})
+
+describe('ayudas del panel: setConnection y cancelAsCustomer (solo DEV, plan §7.4)', () => {
+  function realtimeSetup() {
+    const backing = createMemoryStorage()
+    const storage = createSafeStorage(() => backing)
+    const menuService = createMockMenuService({ storage, latencyMs: 0 })
+    const orderService = createMockOrderService({ storage, latencyMs: 0, autoAdvance: false, menuService, channelFactory: undefined })
+    const realtime = createMockRealtimeStatus({ target: new EventTarget(), isOnline: () => true })
+    const demo = installDemoHelpers({ menuService, orderService, realtime }, { target: {} })!
+    return { orderService, realtime, demo }
+  }
+
+  it('con realtime suma setConnection y cancelAsCustomer', () => {
+    const { demo } = realtimeSetup()
+    expect(Object.keys(demo).sort()).toEqual([
+      'advance', 'cancelAsCustomer', 'list', 'reset', 'setAvailable', 'setConnection', 'setPrice', 'setStatus',
+    ])
+  })
+
+  it('setConnection fuerza el estado y null vuelve a seguir al navegador', () => {
+    const { demo, realtime } = realtimeSetup()
+    demo.setConnection!('offline')
+    expect(realtime.getStatus()).toBe('offline')
+    demo.setConnection!('connecting')
+    expect(realtime.getStatus()).toBe('connecting')
+    demo.setConnection!(null)
+    expect(realtime.getStatus()).toBe('live')
+  })
+
+  it('cancelAsCustomer cancela por código como el cliente, con by: customer', async () => {
+    const { demo, orderService } = realtimeSetup()
+    const order = await orderService.createOrder(flanOrder({ clientRequestId: 'req-7' }))
+
+    const cancelled = await demo.cancelAsCustomer!(order.code.toLowerCase())
+
+    expect(cancelled.status).toBe('cancelled')
+    expect(cancelled.statusHistory.at(-1)?.by).toBe('customer')
+  })
+
+  it('cancelAsCustomer de un pedido que ya no está en pending es INVALID_TRANSITION', async () => {
+    const { demo, orderService } = realtimeSetup()
+    const order = await orderService.createOrder(flanOrder())
+    await orderService.updateOrderStatus(order.id, 'accepted', 'pending')
+    await expect(demo.cancelAsCustomer!(order.code)).rejects.toMatchObject({ code: 'INVALID_TRANSITION' })
   })
 })

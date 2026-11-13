@@ -56,6 +56,11 @@ const browserChannelFactory: ChannelFactory | undefined =
 export interface MockOrderService extends OrderService {
   /** Ayuda de demo: borra todos los pedidos. */
   reset(): void
+  /**
+   * Solo mock (P11): simula la cancelación que el cliente hará desde la carta (R6 del backend). Únicamente en
+   * `pending` y con el mismo `clientRequestId` del intento que creó el pedido.
+   */
+  cancelByCustomer(id: string, clientRequestId: string): Promise<Order>
 }
 
 export interface MockOrderServiceDeps {
@@ -211,11 +216,19 @@ export function createMockOrderService(deps: MockOrderServiceDeps): MockOrderSer
     return existing
   }
 
-  const transition = (id: string, status: OrderStatus, expectedStatus: OrderStatus): Order => {
+  const transition = (
+    id: string,
+    status: OrderStatus,
+    expectedStatus: OrderStatus,
+    { allowStepBack = false, by, clientRequestId }: { allowStepBack?: boolean; by?: 'customer'; clientRequestId?: string } = {},
+  ): Order => {
     const orders = readOrders()
     const current = orders.find((o) => o.id === id)
-    if (!current) return reject('NOT_FOUND', `No existe el pedido ${id}`)
-    const result = applyTransition(current, status, expectedStatus, new Date(now()).toISOString())
+    // El cliente solo ve su propio pedido: con otro intento, para él no existe.
+    if (!current || (clientRequestId !== undefined && current.clientRequestId !== clientRequestId)) {
+      return reject('NOT_FOUND', `No existe el pedido ${id}`)
+    }
+    const result = applyTransition(current, status, expectedStatus, new Date(now()).toISOString(), { allowStepBack })
     switch (result.kind) {
       case 'noop':
         return current
@@ -223,10 +236,15 @@ export function createMockOrderService(deps: MockOrderServiceDeps): MockOrderSer
         return reject('STATUS_CONFLICT', 'El pedido cambió de estado', { order: result.current })
       case 'invalid':
         return reject('INVALID_TRANSITION', `No se puede pasar de ${current.status} a ${status}`)
-      case 'applied':
-        storage.set(ORDERS_KEY, JSON.stringify(orders.map((o) => (o.id === id ? result.order : o))))
-        emit({ type: 'order.status_changed', order: result.order, previousStatus: current.status })
-        return result.order
+      case 'applied': {
+        // Las entradas del personal no llevan `by`: así los pedidos de la 001 no cambian de forma.
+        const order = by
+          ? { ...result.order, statusHistory: result.order.statusHistory.map((h, i, all) => (i === all.length - 1 ? { ...h, by } : h)) }
+          : result.order
+        storage.set(ORDERS_KEY, JSON.stringify(orders.map((o) => (o.id === id ? order : o))))
+        emit({ type: 'order.status_changed', order, previousStatus: current.status })
+        return order
+      }
     }
   }
 
@@ -334,7 +352,17 @@ export function createMockOrderService(deps: MockOrderServiceDeps): MockOrderSer
 
     async updateOrderStatus(id, status, expectedStatus) {
       await wait(latencyMs)
-      return transition(id, status, expectedStatus)
+      // [P9] Como el backend (D-060): admite un paso atrás; la interfaz solo lo usa en el "Deshacer" de 5 s.
+      return transition(id, status, expectedStatus, { allowStepBack: true })
+    },
+
+    async cancelByCustomer(id, clientRequestId) {
+      await wait(latencyMs)
+      const current = readOrders().find((o) => o.id === id)
+      if (current && current.clientRequestId === clientRequestId && current.status !== 'pending') {
+        return reject('INVALID_TRANSITION', `El cliente solo puede cancelar un pedido pendiente (está ${current.status})`)
+      }
+      return transition(id, 'cancelled', 'pending', { by: 'customer', clientRequestId })
     },
 
     subscribe(listener, filter) {

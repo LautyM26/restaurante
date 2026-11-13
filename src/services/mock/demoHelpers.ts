@@ -11,12 +11,16 @@
 // Panel del personal (Spec 002, plan §7.4), solo si se pasa el `authService`:
 //   window.__demo.expireToken()                  el token vence: la próxima acción lo renueva en silencio
 //   window.__demo.revokeSession()                la sesión se revoca: la próxima acción muestra "sesión vencida"
+//   window.__demo.setConnection('offline')       fuerza 'live' | 'connecting' | 'offline'; null vuelve a seguir al navegador
+//   window.__demo.cancelAsCustomer('K7F2')       cancela como el cliente (solo en pending): "Cancelado por el cliente"
 import { ORDER_FLOW, isFinal, stepIndex } from '../../domain/orderStatus'
 import type { Order, OrderStatus } from '../../domain/types'
 import { ServiceError } from '../contracts'
+import type { RealtimeStatus } from '../contracts'
 import type { MockAuthService } from './mockAuthService'
 import type { MockMenuService } from './mockMenuService'
 import type { MockOrderService } from './mockOrderService'
+import type { MockRealtimeStatus } from './mockRealtimeStatus'
 
 export interface DemoHelpers {
   list(): Promise<Order[]>
@@ -29,6 +33,10 @@ export interface DemoHelpers {
   expireToken?(): void
   /** Solo en el panel. */
   revokeSession?(): void
+  /** Solo en el panel. */
+  setConnection?(status: RealtimeStatus | null): void
+  /** Solo en el panel. */
+  cancelAsCustomer?(codeOrId: string): Promise<Order>
 }
 
 declare global {
@@ -42,6 +50,8 @@ interface DemoServices {
   orderService: MockOrderService
   /** Solo en el panel del personal: suma `expireToken` y `revokeSession`. */
   authService?: Pick<MockAuthService, 'expireToken' | 'revokeSession'>
+  /** Solo en el panel del personal: suma `setConnection` y `cancelAsCustomer`. */
+  realtime?: Pick<MockRealtimeStatus, 'force'>
 }
 
 export interface InstallOptions {
@@ -52,7 +62,7 @@ export interface InstallOptions {
 
 /** Instala `window.__demo` y lo devuelve; fuera de desarrollo no hace nada y devuelve `undefined`. */
 export function installDemoHelpers(
-  { menuService, orderService, authService }: DemoServices,
+  { menuService, orderService, authService, realtime }: DemoServices,
   { isDev = import.meta.env.DEV, target = window }: InstallOptions = {},
 ): DemoHelpers | undefined {
   if (!isDev) return undefined
@@ -90,6 +100,13 @@ export function installDemoHelpers(
   if (authService) {
     demo.expireToken = () => authService.expireToken()
     demo.revokeSession = () => authService.revokeSession()
+  }
+  if (realtime) {
+    demo.setConnection = (status) => realtime.force(status)
+    demo.cancelAsCustomer = async (codeOrId) => {
+      const order = await find(codeOrId)
+      return orderService.cancelByCustomer(order.id, order.clientRequestId)
+    }
   }
   target.__demo = demo
   return demo

@@ -1,6 +1,6 @@
 // Barra superior del panel (plan §9.5 PanelTopBar): tres píldoras flotantes. (1) marca + estación, (2) cambio de
-// estación (desde 768 px; en celular va dentro del menú de la cuenta) y (3) la cuenta. Conexión y sonido se suman
-// en tareas siguientes.
+// estación (desde 768 px; en celular va dentro del menú de la cuenta) y (3) conexión + cuenta. El sonido se suma
+// en una tarea siguiente.
 import { Fire } from '@phosphor-icons/react'
 import { RESTAURANT } from '../../config'
 import { useI18n } from '../../i18n/I18nContext'
@@ -9,9 +9,10 @@ import { IconTile } from '../../ui/IconTile'
 import { useMediaQuery } from '../../ui/useMediaQuery'
 import { useStation } from '../station/StationContext'
 import { AccountMenu } from './AccountMenu'
+import { ConnectionPill } from './ConnectionPill'
 import { StationSwitch } from './StationSwitch'
 
-export function PanelTopBar({ criticalPending = 0 }: { criticalPending?: number }) {
+export function PanelTopBar({ criticalPending = 0, updatedAt = null }: { criticalPending?: number; updatedAt?: number | null }) {
   const { t } = useI18n()
   const { station } = useStation()
   const wide = useMediaQuery('(min-width: 768px)')
@@ -39,7 +40,10 @@ export function PanelTopBar({ criticalPending = 0 }: { criticalPending?: number 
         </GlassPill>
       )}
 
-      <AccountMenu showStation={!wide} criticalPending={criticalPending} />
+      <div className="flex items-center gap-2">
+        <ConnectionPill updatedAt={updatedAt} />
+        <AccountMenu showStation={!wide} criticalPending={criticalPending} />
+      </div>
     </header>
   )
 }

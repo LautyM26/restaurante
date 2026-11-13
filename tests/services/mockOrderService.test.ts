@@ -745,3 +745,68 @@ describe('reset (ayuda de demo)', () => {
     expect((await service.createOrder(input())).id).not.toBe(first.id)
   })
 })
+
+describe('[P9] retroceder un paso (plan §7.3)', () => {
+  it('acepta retroceder un paso y registra el historial', async () => {
+    const { service, clock, events } = setup()
+    const created = await service.createOrder(input())
+    await service.updateOrderStatus(created.id, 'accepted', 'pending')
+    clock.ms += 1000
+    await service.updateOrderStatus(created.id, 'preparing', 'accepted')
+
+    clock.ms += 1000
+    const back = await service.updateOrderStatus(created.id, 'accepted', 'preparing')
+
+    expect(back.status).toBe('accepted')
+    expect(back.statusHistory.map((h) => h.status)).toEqual(['pending', 'accepted', 'preparing', 'accepted'])
+    expect(events.at(-1)).toEqual({ type: 'order.status_changed', order: back, previousStatus: 'preparing' })
+  })
+
+  it('retrocede también desde ready, y sigue rechazando saltos atrás de más de un paso y los finales', async () => {
+    const { service } = setup()
+    const created = await service.createOrder(input())
+    await service.updateOrderStatus(created.id, 'accepted', 'pending')
+    await service.updateOrderStatus(created.id, 'preparing', 'accepted')
+    await service.updateOrderStatus(created.id, 'ready', 'preparing')
+
+    expect((await service.updateOrderStatus(created.id, 'preparing', 'ready')).status).toBe('preparing')
+    expect((await rejection(service.updateOrderStatus(created.id, 'pending', 'preparing'))).code).toBe('INVALID_TRANSITION')
+
+    await service.updateOrderStatus(created.id, 'ready', 'preparing')
+    await service.updateOrderStatus(created.id, 'delivered', 'ready')
+    expect((await rejection(service.updateOrderStatus(created.id, 'preparing', 'delivered'))).code).toBe('INVALID_TRANSITION')
+  })
+})
+
+describe('cancelByCustomer (solo mock, P11)', () => {
+  it('cancela en pending con by: customer y emite order.status_changed', async () => {
+    const { service, clock, events } = setup()
+    const created = await service.createOrder(input({ clientRequestId: 'req-9' }))
+    clock.ms += 5000
+
+    const cancelled = await service.cancelByCustomer(created.id, 'req-9')
+
+    expect(cancelled.status).toBe('cancelled')
+    expect(cancelled.statusHistory.at(-1)).toEqual({ status: 'cancelled', at: iso(T0 + 5000), by: 'customer' })
+    expect(await service.getOrders([created.id])).toEqual([cancelled])
+    expect(events.at(-1)).toEqual({ type: 'order.status_changed', order: cancelled, previousStatus: 'pending' })
+  })
+
+  it('fuera de pending es INVALID_TRANSITION y un clientRequestId distinto es NOT_FOUND', async () => {
+    const { service } = setup()
+    const created = await service.createOrder(input({ clientRequestId: 'req-9' }))
+
+    expect((await rejection(service.cancelByCustomer(created.id, 'otro'))).code).toBe('NOT_FOUND')
+    expect((await rejection(service.cancelByCustomer('no-existe', 'req-9'))).code).toBe('NOT_FOUND')
+
+    await service.updateOrderStatus(created.id, 'accepted', 'pending')
+    expect((await rejection(service.cancelByCustomer(created.id, 'req-9'))).code).toBe('INVALID_TRANSITION')
+  })
+
+  it('las entradas que agrega el personal no llevan by (los tests de la 001 no cambian)', async () => {
+    const { service } = setup()
+    const created = await service.createOrder(input())
+    const cancelled = await service.updateOrderStatus(created.id, 'cancelled', 'pending')
+    expect(cancelled.statusHistory.at(-1)).not.toHaveProperty('by')
+  })
+})

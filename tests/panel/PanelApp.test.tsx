@@ -1,13 +1,20 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it } from 'vitest'
+import type { Order } from '../../src/domain/types'
 import { PanelApp } from '../../src/panel/PanelApp'
 import { STATION_STORAGE_KEY } from '../../src/panel/station/StationContext'
 import { createFakeAuthService } from '../fixtures/fakeAuthService'
+import { makeBoardOrder } from '../fixtures/boardOrders'
 import { createFakeOrderService } from '../fixtures/fakeOrderService'
+import { createFakeRealtimeStatus } from '../fixtures/fakeRealtimeStatus'
 import { expectNoA11yViolations, renderPanel } from '../panelUtils'
 
-const servicesFor = (authService = createFakeAuthService()) => ({ orderService: createFakeOrderService(), authService })
+const servicesFor = (authService = createFakeAuthService(), orders: Order[] = [], realtime = createFakeRealtimeStatus()) => ({
+  orderService: createFakeOrderService({ orders }),
+  authService,
+  realtime,
+})
 
 afterEach(() => localStorage.clear())
 
@@ -26,6 +33,16 @@ describe('PanelApp (con sesión)', () => {
     renderPanel(<PanelApp services={servicesFor()} />)
     expect(screen.getByRole('heading', { level: 1, name: 'Fogón · Salón' })).toBeInTheDocument()
     expect(screen.getByText('0 en cocina')).toBeInTheDocument()
+  })
+
+  it('carga las comandas y el resumen muestra las cifras reales; la píldora refleja la conexión (RF13, RF50)', async () => {
+    localStorage.setItem(STATION_STORAGE_KEY, 'kitchen')
+    const realtime = createFakeRealtimeStatus('connecting')
+    const orders = [makeBoardOrder('pending', { id: 'a', createdAt: new Date().toISOString() }), makeBoardOrder('ready', { id: 'b', createdAt: new Date().toISOString() })]
+    renderPanel(<PanelApp services={servicesFor(createFakeAuthService(), orders, realtime)} />)
+    expect(await screen.findByText('1 nueva')).toBeInTheDocument()
+    expect(screen.getByText('1 lista')).toBeInTheDocument()
+    expect(screen.getByText('Reconectando…')).toBeInTheDocument()
   })
 
   it('marca <html> con la clase panel mientras está montado', () => {

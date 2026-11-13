@@ -89,6 +89,15 @@ describe('createPanelServices', () => {
     expect(createPanelServices()).toBe(createPanelServices())
   })
 
+  it('incluye el estado de conexión del mock (realtime), con force para la demo', () => {
+    const { realtime } = createPanelServices()
+    expect(realtime.getStatus()).toBe('live')
+    realtime.force('offline')
+    expect(realtime.getStatus()).toBe('offline')
+    realtime.force(null)
+    expect(realtime.getStatus()).toBe('live')
+  })
+
   it('comparte storage y canal con createServices: un pedido de la carta aparece en el panel', async () => {
     const panel = createPanelServices()
     const cart = createServices()

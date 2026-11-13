@@ -71,6 +71,11 @@ export const es = {
   'panel.kpi.delayed': 'Demoradas',
   'panel.kpi.delayed.count_one': '{count} demorada',
   'panel.kpi.delayed.count_other': '{count} demoradas',
+  'panel.connection.live': 'En vivo',
+  'panel.connection.connecting': 'Reconectando…',
+  'panel.connection.offline': 'Sin conexión',
+  'panel.connection.updated': 'Actualizado {time}',
+  'panel.connection.banner': 'Sin conexión hace un rato. Lo que ves puede estar desactualizado y los cambios no se guardan. Seguimos intentando reconectar.',
 
   // Comunes
   'common.retry': 'Reintentar',

@@ -1,0 +1,49 @@
+import { act, screen } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { OfflineBanner } from '../../../src/panel/shell/OfflineBanner'
+import { createFakeRealtimeStatus } from '../../fixtures/fakeRealtimeStatus'
+import { expectNoA11yViolations, renderPanelAuth } from '../../panelUtils'
+
+beforeEach(() => vi.useFakeTimers())
+afterEach(() => vi.useRealTimers())
+
+const advance = (ms: number) => act(() => void vi.advanceTimersByTime(ms))
+
+describe('OfflineBanner (RF51)', () => {
+  it('no aparece con la conexión en vivo', () => {
+    renderPanelAuth(<OfflineBanner />, { realtime: createFakeRealtimeStatus('live') })
+    advance(60_000)
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  })
+
+  it('aparece a los 30 s sin conexión y no antes', () => {
+    renderPanelAuth(<OfflineBanner />, { realtime: createFakeRealtimeStatus('offline') })
+    advance(29_000)
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    advance(1000)
+    expect(screen.getByRole('status')).toHaveTextContent('Sin conexión')
+  })
+
+  it('desaparece al volver la conexión y, si se corta de nuevo, cuenta otra vez desde cero', () => {
+    const realtime = createFakeRealtimeStatus('offline')
+    renderPanelAuth(<OfflineBanner />, { realtime })
+    advance(30_000)
+    expect(screen.getByRole('status')).toBeInTheDocument()
+
+    act(() => realtime.setStatus('live'))
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+
+    act(() => realtime.setStatus('connecting'))
+    advance(29_000)
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    advance(1000)
+    expect(screen.getByRole('status')).toBeInTheDocument()
+  })
+
+  it('no tiene violaciones de accesibilidad', async () => {
+    const { container } = renderPanelAuth(<OfflineBanner />, { realtime: createFakeRealtimeStatus('offline') })
+    advance(30_000)
+    vi.useRealTimers() // axe necesita temporizadores reales
+    await expectNoA11yViolations(container)
+  })
+})

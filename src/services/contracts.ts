@@ -114,11 +114,22 @@ export interface AuthService {
   handleUnauthorized(): Promise<boolean>
 }
 
-/** Lo que usa el panel del personal (Spec 002). Las tareas siguientes suman la conexión y las llamadas de mesa. */
+/** Estado de la conexión en tiempo real, tal como lo ve la interfaz (RNF8): no sabe de sockets. */
+export type RealtimeStatus = 'live' | 'connecting' | 'offline'
+
+export interface RealtimeStatusService {
+  getStatus(): RealtimeStatus
+  subscribe(listener: (status: RealtimeStatus) => void): () => void
+  /** Hora del servidor menos hora local, en ms (0 si no se conoce). CL29 */
+  serverOffsetMs(): number
+}
+
+/** Lo que usa el panel del personal (Spec 002). Las tareas siguientes suman las llamadas de mesa. */
 export interface PanelServices {
   /** Ya envuelto con `withStaffAuth`: ninguna operación del personal sale sin sesión. */
   orderService: OrderService
   authService: AuthService
+  realtime: RealtimeStatusService
 }
 
 // Extensión reservada para la Spec 002 ("Llamar al mozo", RNF9). NO se implementa en la 001:

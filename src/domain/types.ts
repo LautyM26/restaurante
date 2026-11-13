@@ -118,7 +118,8 @@ export interface Order {
   createdAt: string
   /** Cambia en cada transición. */
   updatedAt: string
-  statusHistory: { status: OrderStatus; at: string }[]
+  /** `by`: quién hizo el cambio; opcional y solo lo agrega el backend en la cancelación del cliente (plan §7.5 C5). */
+  statusHistory: { status: OrderStatus; at: string; by?: 'staff' | 'customer' }[]
 }
 
 export interface CreateOrderInput {
