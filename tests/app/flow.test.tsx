@@ -50,8 +50,10 @@ describe('flujo completo del cliente (T9)', () => {
       await services.orderService.updateOrderStatus(order.id, 'accepted', 'pending')
       await services.orderService.updateOrderStatus(order.id, 'preparing', 'accepted')
     })
-    await waitFor(() => expect(within(screen.getByRole('article')).getAllByText('En preparación').length).toBeGreaterThan(0))
-    expect(within(screen.getByRole('article')).getByRole('listitem', { current: 'step' })).toHaveTextContent('En preparación')
+    // Se espera el paso actual: el texto "En preparación" ya figura en la línea de pasos desde el inicio.
+    await waitFor(() =>
+      expect(within(screen.getByRole('article')).getByRole('listitem', { current: 'step' })).toHaveTextContent('En preparación'),
+    )
 
     // Escanea el QR de otra mesa: el pedido de la mesa 12 sigue ahí, con su número (P3).
     first.unmount()

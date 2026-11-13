@@ -29,6 +29,21 @@ describe('mergeOrder', () => {
     expect(mergeOrder(current, incoming)).toBe(current)
   })
 
+  it('con el mismo updatedAt gana el que tiene más historial (dos cambios en el mismo milisegundo)', () => {
+    const accepted = makeOrder({
+      status: 'accepted',
+      updatedAt: T1,
+      statusHistory: [{ status: 'pending', at: T0 }, { status: 'accepted', at: T1 }],
+    })
+    const preparing = makeOrder({
+      status: 'preparing',
+      updatedAt: T1,
+      statusHistory: [{ status: 'pending', at: T0 }, { status: 'accepted', at: T1 }, { status: 'preparing', at: T1 }],
+    })
+    expect(mergeOrder(accepted, preparing)).toBe(preparing)
+    expect(mergeOrder(preparing, accepted)).toBe(preparing)
+  })
+
   it('compara instantes y no texto: respeta formatos de fecha distintos', () => {
     const current = makeOrder({ updatedAt: '2026-10-11T12:00:00Z' })
     const incoming = makeOrder({ updatedAt: '2026-10-11T12:00:00.500Z' })
