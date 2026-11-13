@@ -4,6 +4,7 @@ import {
   applyTransition,
   canTransition,
   isFinal,
+  previousStep,
   stepIndex,
 } from '../../src/domain/orderStatus'
 import type { OrderStatus } from '../../src/domain/types'
@@ -116,5 +117,46 @@ describe('applyTransition', () => {
 
   it('un estado final no admite cancelar', () => {
     expect(applyTransition(makeOrder({ status: 'delivered' }), 'cancelled', 'delivered', LATER)).toEqual({ kind: 'invalid' })
+  })
+})
+
+describe('[P9] retroceder un paso (allowStepBack)', () => {
+  it('previousStep da el estado anterior del flujo o null', () => {
+    expect(previousStep('accepted')).toBe('pending')
+    expect(previousStep('preparing')).toBe('accepted')
+    expect(previousStep('ready')).toBe('preparing')
+    expect(previousStep('pending')).toBeNull()
+    expect(previousStep('delivered')).toBeNull()
+    expect(previousStep('cancelled')).toBeNull()
+  })
+
+  it('con la opcion se acepta retroceder un paso', () => {
+    expect(canTransition('accepted', 'pending', { allowStepBack: true })).toBe(true)
+    expect(canTransition('ready', 'preparing', { allowStepBack: true })).toBe(true)
+  })
+
+  it('con la opcion no se retrocede dos pasos, ni desde pending, ni desde finales', () => {
+    expect(canTransition('ready', 'accepted', { allowStepBack: true })).toBe(false)
+    expect(canTransition('pending', 'pending', { allowStepBack: true })).toBe(false)
+    expect(canTransition('delivered', 'ready', { allowStepBack: true })).toBe(false)
+    expect(canTransition('cancelled', 'pending', { allowStepBack: true })).toBe(false)
+  })
+
+  it('sin la opcion los casos de la 001 siguen igual: retroceder es invalido', () => {
+    expect(canTransition('accepted', 'pending')).toBe(false)
+    expect(canTransition('accepted', 'pending', {})).toBe(false)
+    expect(canTransition('accepted', 'pending', { allowStepBack: false })).toBe(false)
+    expect(canTransition('pending', 'accepted')).toBe(true)
+  })
+
+  it('applyTransition pasa la opcion: retrocede con ella e invalid sin ella', () => {
+    const order = makeOrder({ status: 'accepted' })
+    const back = applyTransition(order, 'pending', 'accepted', LATER, { allowStepBack: true })
+    expect(back.kind).toBe('applied')
+    if (back.kind === 'applied') {
+      expect(back.order.status).toBe('pending')
+      expect(back.order.statusHistory.at(-1)).toEqual({ status: 'pending', at: LATER })
+    }
+    expect(applyTransition(order, 'pending', 'accepted', LATER)).toEqual({ kind: 'invalid' })
   })
 })

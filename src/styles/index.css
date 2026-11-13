@@ -16,6 +16,7 @@
   --color-ember-700: #8f3510; /* decorativo, no texto */
   --color-herb-400: #8fcf8a;
   --color-chili-400: #ff6b5e;
+  --color-bone-200: #e6ddd2; /* hover de la píldora hueso del panel */
   --color-hairline: rgb(255 240 225 / 0.1); /* bordes de 1 px (decorativo); sube con prefers-contrast */
 
   /* Tipografías autoalojadas con @fontsource */
@@ -33,6 +34,7 @@
   --radius-row: 16px;
   --radius-badge: 12px;
   --radius-sheet: 28px;
+  --radius-column: 20px; /* columnas del tablero del panel */
 
   /* Capas; las hojas viven en el top layer de <dialog> */
   --z-stage: 0;
@@ -42,6 +44,8 @@
   --z-top-bar: 30;
   --z-toast: 35;
   --z-cart-bar: 40;
+  --z-banner: 32; /* OfflineBanner del panel */
+  --z-alerts: 45; /* AlertStack del panel */
 }
 
 /* Base nativa móvil (plan §11, skill mobile-native) */

@@ -16,7 +16,7 @@
 
 ---
 
-- [ ] **T1. Entrada del panel y dominio puro del tablero, las alertas y la sesión**
+- [x] **T1. Entrada del panel y dominio puro del tablero, las alertas y la sesión**
   - **Requisitos:** RF1 (entrada propia), RF12, RF16, RF17, RF19, RF24, RF32-RF37, RF40, RF41, RF47, RF48 (reglas); [P9] RF31 (regla) (plan §2, §2.1, §6).
   - **Tests primero (rojo):**
     - `tests/domain/board.test.ts`: `columnFor` por estación (Salón agrupa `pending`/`accepted`/`preparing` en `inKitchen`; finales → `null`); `groupBoard` ordena por `createdAt` y la columna de listas por `enteredStatusAt`; `enteredStatusAt` usa la última entrada del historial y recurre a `updatedAt`; `primaryAction` (cocina: confirmar, empezar, listo, entregar secundaria; salón: solo entregar en `ready`; finales → `null`); `elapsedMinutes` nunca negativo (CL29); `boardCounts` (nuevas, en curso, listas, en cocina, demoradas con `isDelayed`); `titleCount` (cocina: `pending`; salón: `ready`).

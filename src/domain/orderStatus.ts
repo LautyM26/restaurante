@@ -15,10 +15,22 @@ export function stepIndex(status: OrderStatus): number {
   return ORDER_FLOW.indexOf(status)
 }
 
-/** Se puede pasar al siguiente estado del flujo, o a `cancelled` desde cualquier estado no final. */
-export function canTransition(from: OrderStatus, to: OrderStatus): boolean {
+/** Paso anterior del flujo para "Deshacer" [P9]; `null` desde `pending` y desde los estados finales. */
+export function previousStep(status: OrderStatus): OrderStatus | null {
+  const index = stepIndex(status)
+  return index > 0 && !isFinal(status) ? ORDER_FLOW[index - 1] : null
+}
+
+/** Opciones de la regla de transición; por defecto no se retrocede (la 001 no cambia). */
+export interface TransitionOptions {
+  allowStepBack?: boolean
+}
+
+/** Se puede pasar al siguiente estado del flujo, o a `cancelled` desde cualquier estado no final. Con `allowStepBack`, también un paso atrás [P9]. */
+export function canTransition(from: OrderStatus, to: OrderStatus, opts: TransitionOptions = {}): boolean {
   if (from === to || isFinal(from)) return false
   if (to === 'cancelled') return true
+  if (opts.allowStepBack && to === previousStep(from)) return true
   return stepIndex(to) === stepIndex(from) + 1
 }
 
@@ -38,10 +50,11 @@ export function applyTransition(
   to: OrderStatus,
   expectedStatus: OrderStatus,
   nowIso: string,
+  opts?: TransitionOptions,
 ): TransitionResult {
   if (order.status === to) return { kind: 'noop' }
   if (order.status !== expectedStatus) return { kind: 'conflict', current: order }
-  if (!canTransition(order.status, to)) return { kind: 'invalid' }
+  if (!canTransition(order.status, to, opts)) return { kind: 'invalid' }
   return {
     kind: 'applied',
     order: {

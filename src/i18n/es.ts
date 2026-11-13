@@ -14,6 +14,15 @@ export const es = {
   'table.checking': 'Verificando tu mesa',
   'table.unverified': 'No pudimos verificar tu mesa. Revisá tu conexión.',
 
+  // Panel: estaciones y columnas del tablero
+  'panel.station.kitchen': 'Cocina',
+  'panel.station.floor': 'Salón',
+  'panel.column.new': 'Nuevos',
+  'panel.column.accepted': 'Confirmados',
+  'panel.column.preparing': 'En preparación',
+  'panel.column.ready': 'Listos',
+  'panel.column.inKitchen': 'En cocina',
+
   // Comunes
   'common.retry': 'Reintentar',
 

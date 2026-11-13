@@ -107,6 +107,15 @@ export const en = {
   'menu.loading': 'Loading the menu',
   'menu.categories': 'Menu categories',
 
+  // Panel: stations and board columns
+  'panel.station.kitchen': 'Kitchen',
+  'panel.station.floor': 'Floor',
+  'panel.column.new': 'New',
+  'panel.column.accepted': 'Confirmed',
+  'panel.column.preparing': 'Preparing',
+  'panel.column.ready': 'Ready',
+  'panel.column.inKitchen': 'In the kitchen',
+
   // Dietary tags on dishes
   'tag.vegetarian': 'Vegetarian',
   'tag.vegan': 'Vegan',
