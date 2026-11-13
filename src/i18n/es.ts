@@ -23,6 +23,24 @@ export const es = {
   'panel.column.ready': 'Listos',
   'panel.column.inKitchen': 'En cocina',
 
+  // Panel: ingreso y sesión (T3)
+  'panel.splash': 'Abriendo el panel',
+  'panel.login.title': 'Ingresá al panel',
+  'panel.login.wordTop': 'Cocina',
+  'panel.login.wordBottom': 'Y salón',
+  'panel.login.email': 'Correo',
+  'panel.login.password': 'Contraseña',
+  'panel.login.showPassword': 'Mostrar contraseña',
+  'panel.login.submit': 'Ingresar',
+  'panel.login.submitting': 'Ingresando',
+  'panel.login.invalid': 'Correo o contraseña incorrectos',
+  'panel.login.rateLimited': 'Demasiados intentos. Probá de nuevo en {n} s',
+  'panel.login.rateLimitedShort': 'Demasiados intentos. Esperá un momento.',
+  'panel.login.network': 'No pudimos conectar. Revisá la conexión.',
+  'panel.login.demoNote': 'Modo demostración: {credentials}',
+  'panel.session.title': 'Tu sesión venció',
+  'panel.session.body': 'Ingresá de nuevo para seguir trabajando. No se perdió nada.',
+
   // Comunes
   'common.retry': 'Reintentar',
 

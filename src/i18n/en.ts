@@ -116,6 +116,24 @@ export const en = {
   'panel.column.ready': 'Ready',
   'panel.column.inKitchen': 'In the kitchen',
 
+  // Panel: sign-in and session (T3)
+  'panel.splash': 'Opening the panel',
+  'panel.login.title': 'Sign in to the panel',
+  'panel.login.wordTop': 'Kitchen',
+  'panel.login.wordBottom': '& floor',
+  'panel.login.email': 'Email',
+  'panel.login.password': 'Password',
+  'panel.login.showPassword': 'Show password',
+  'panel.login.submit': 'Sign in',
+  'panel.login.submitting': 'Signing in',
+  'panel.login.invalid': 'Incorrect email or password',
+  'panel.login.rateLimited': 'Too many attempts. Try again in {n} s',
+  'panel.login.rateLimitedShort': 'Too many attempts. Please wait a moment.',
+  'panel.login.network': "We couldn't connect. Check your connection.",
+  'panel.login.demoNote': 'Demo mode: {credentials}',
+  'panel.session.title': 'Your session expired',
+  'panel.session.body': 'Sign in again to keep working. Nothing was lost.',
+
   // Dietary tags on dishes
   'tag.vegetarian': 'Vegetarian',
   'tag.vegan': 'Vegan',

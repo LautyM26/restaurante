@@ -43,7 +43,7 @@
   - **Skills:** `ponytail` (sin SDK de Supabase ni librerías de JWT), `systematic-debugging`.
   - **Hecho cuando:** las pantallas pueden depender solo de `contracts.ts`; ninguna operación del personal sale sin sesión; el checklist de plan §15 (puntos 1, 2 y 5) está cubierto por tests; el slug del restaurante aparece solo en `src/services/` (ninguna pantalla lo importa); `npm test` en verde; la aprobación del usuario figura en el reporte.
 
-- [ ] **T3. 🔒 Ingreso, restauración, sesión vencida y modal base** — *requiere aprobación explícita del usuario antes de implementar*
+- [x] **T3. 🔒 Ingreso, restauración, sesión vencida y modal base** — *requiere aprobación explícita del usuario antes de implementar*
   - **Requisitos:** RF1-RF7, RF9 (interfaz); RF3 (desbloqueo de sonido: llamada preparada, el reproductor llega en T8); RNF3, RNF6 (plan §3, §5.1-§5.2, §9.5 Dialog/LoginScreen, §15).
   - **Tests primero (rojo):**
     - `tests/ui/Dialog.test.tsx`: `role="dialog"` y `role="alertdialog"` con nombre; foco inicial configurable; `alertdialog` no se cierra con Escape ni tocando el fondo; `dialog` sí; el foco vuelve al disparador; `expectNoA11yViolations`.

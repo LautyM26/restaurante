@@ -11,11 +11,11 @@ import { installDemoHelpers } from '../services/mock/demoHelpers'
 import { PanelApp } from './PanelApp'
 
 // Ayudas de consola (solo en desarrollo): las de la 001 más `expireToken` y `revokeSession`.
-const { raw, authService } = createPanelServices()
+const { raw, authService, orderService } = createPanelServices()
 installDemoHelpers({ ...raw, authService })
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <PanelApp />
+    <PanelApp services={{ orderService, authService }} />
   </StrictMode>,
 )
