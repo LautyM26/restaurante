@@ -13,9 +13,10 @@ import type { AlertDraft, SoundCue } from '../../domain/alertRules'
 import type { Station } from '../../domain/board'
 import { useI18n } from '../../i18n/I18nContext'
 import { useAnnounce } from '../../ui/LiveRegion'
+import { useSound } from '../sound/SoundContext'
 import { alertAnnouncement } from './alertText'
 
-/** Lo único que las alertas necesitan del reproductor de sonido (el real llega en T8). */
+/** Lo único que las alertas necesitan del reproductor de sonido. Sin `soundPlayer` propio usan el del `SoundProvider`. */
 export interface AlertSoundPlayer {
   play: (cue: SoundCue) => void
 }
@@ -44,9 +45,11 @@ export function AlertsProvider({ station, soundPlayer, children }: { station: St
   const lastNewSound = useRef(Number.NEGATIVE_INFINITY)
 
   // Lo vigente para los callbacks estables.
-  const live = useRef({ t, announce, soundPlayer })
+  const sound = useSound()
+  const player = soundPlayer ?? sound
+  const live = useRef({ t, announce, soundPlayer: player })
   useEffect(() => {
-    live.current = { t, announce, soundPlayer }
+    live.current = { t, announce, soundPlayer: player }
   })
 
   const apply = useCallback((action: AlertQueueAction) => {

@@ -1,5 +1,6 @@
 // Raíz del panel de cocina y salón (plan §3): servicios, idioma, movimiento, puerta de autenticación y, con sesión,
-// estación (StationGate) + estado del tablero (BoardProvider) + cáscara (PanelShell).
+// estación (StationGate) + estado del tablero (BoardProvider) + cáscara (PanelShell). El sonido (`SoundProvider`) va
+// arriba del ingreso para que "Ingresar" ya desbloquee el audio.
 import { useEffect } from 'react'
 import { MotionConfig } from 'motion/react'
 import { I18nProvider } from '../i18n/I18nContext'
@@ -10,6 +11,7 @@ import { AuthGate } from './auth/AuthGate'
 import { AlertsProvider } from './alerts/AlertsContext'
 import { BoardProvider } from './board/BoardContext'
 import { LiveRegionProvider } from '../ui/LiveRegion'
+import { SoundProvider } from './sound/SoundContext'
 import { PanelShell } from './shell/PanelShell'
 import { StationProvider, useStation } from './station/StationContext'
 import { StationGate } from './station/StationGate'
@@ -39,15 +41,17 @@ export function PanelApp({ services }: { services: PanelServices }) {
       <I18nProvider>
         <MotionConfig reducedMotion="user">
           <LiveRegionProvider>
-            <AuthProvider>
-              <AuthGate>
-                <StationProvider>
-                  <StationGate>
-                    <BoardArea />
-                  </StationGate>
-                </StationProvider>
-              </AuthGate>
-            </AuthProvider>
+            <SoundProvider>
+              <AuthProvider>
+                <AuthGate>
+                  <StationProvider>
+                    <StationGate>
+                      <BoardArea />
+                    </StationGate>
+                  </StationProvider>
+                </AuthGate>
+              </AuthProvider>
+            </SoundProvider>
           </LiveRegionProvider>
         </MotionConfig>
       </I18nProvider>

@@ -168,6 +168,12 @@ export const en = {
   'panel.connection.connecting': 'Reconnecting…',
   'panel.connection.offline': 'Offline',
   'panel.connection.updated': 'Updated {time}',
+  'panel.sound.enable': 'Turn on sound',
+  'panel.sound.mute': 'Mute sound',
+  'panel.sound.on': 'Sound on',
+  'panel.sound.muted': 'Muted',
+  'panel.sound.blocked': 'The browser blocked sound. Tap again.',
+  'panel.sound.unsupported': "Sound isn't available on this device",
   'panel.connection.banner': 'Offline for a while. What you see may be out of date and changes are not saved. We keep trying to reconnect.',
 
   // Panel: board, tickets and cancellation (T6)

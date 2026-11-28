@@ -75,6 +75,12 @@ export const es = {
   'panel.connection.connecting': 'Reconectando…',
   'panel.connection.offline': 'Sin conexión',
   'panel.connection.updated': 'Actualizado {time}',
+  'panel.sound.enable': 'Activar sonido',
+  'panel.sound.mute': 'Silenciar sonido',
+  'panel.sound.on': 'Sonido activado',
+  'panel.sound.muted': 'Silenciado',
+  'panel.sound.blocked': 'El navegador bloqueó el sonido. Tocá de nuevo.',
+  'panel.sound.unsupported': 'Sonido no disponible en este dispositivo',
   'panel.connection.banner': 'Sin conexión hace un rato. Lo que ves puede estar desactualizado y los cambios no se guardan. Seguimos intentando reconectar.',
 
   // Panel: tablero, tarjetas y cancelación (T6)

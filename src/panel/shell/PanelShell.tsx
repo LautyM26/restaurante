@@ -14,6 +14,7 @@ import { KpiStrip } from './KpiStrip'
 import { OfflineBanner } from './OfflineBanner'
 import { PanelTopBar } from './PanelTopBar'
 import { useTitleBadge } from './useTitleBadge'
+import { useWakeLock } from './useWakeLock'
 
 export function PanelShell() {
   const { t } = useI18n()
@@ -22,6 +23,7 @@ export function PanelShell() {
   const { criticalPending } = useAlerts()
   const pending = station ? titleCount(items.map((item) => ({ ...item.order, status: item.status })), station) : 0
   useTitleBadge(pending, station ?? 'kitchen')
+  useWakeLock()
   if (!station) return null
 
   return (

@@ -11,6 +11,7 @@ import { Eye, EyeSlash } from '@phosphor-icons/react'
 import { useI18n } from '../../i18n/I18nContext'
 import { ServiceError } from '../../services/contracts'
 import { GlowButton } from '../../ui/GlowButton'
+import { useSound } from '../sound/SoundContext'
 import { useAuth } from './AuthContext'
 
 interface LoginFormProps {
@@ -23,6 +24,7 @@ interface LoginFormProps {
 type FormError = 'credentials' | 'network' | 'rate'
 
 export function LoginForm({ defaultEmail = '', onGesture }: LoginFormProps) {
+  const { unlock: unlockSound } = useSound()
   const { t } = useI18n()
   const { login } = useAuth()
   const ids = useId()
@@ -63,6 +65,7 @@ export function LoginForm({ defaultEmail = '', onGesture }: LoginFormProps) {
     setSubmitting(true)
     setError(null)
     onGesture?.()
+    unlockSound()
     try {
       await login(email, password)
       setPassword('')

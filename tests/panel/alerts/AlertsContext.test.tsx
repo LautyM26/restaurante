@@ -7,12 +7,17 @@ import type { AlertDraft } from '../../../src/domain/alertRules'
 import type { Station } from '../../../src/domain/board'
 import { AlertsProvider, useAlerts } from '../../../src/panel/alerts/AlertsContext'
 import type { AlertsApi } from '../../../src/panel/alerts/AlertsContext'
+import { SoundProvider } from '../../../src/panel/sound/SoundContext'
+import { MUTED_STORAGE_KEY } from '../../../src/panel/sound/SoundContext'
 import { makeBoardOrder } from '../../fixtures/boardOrders'
 import { createFakeSoundPlayer } from '../../fixtures/fakeSoundPlayer'
 import type { FakeSoundPlayer } from '../../fixtures/fakeSoundPlayer'
 import { renderWithProviders } from '../../utils'
 
-afterEach(() => vi.useRealTimers())
+afterEach(() => {
+  vi.useRealTimers()
+  localStorage.clear()
+})
 
 const newDraft = (n: number, over: Partial<AlertDraft> = {}): AlertDraft => ({
   key: `order.new:o${n}`,
@@ -149,6 +154,39 @@ describe('AlertsProvider', () => {
     h.setStation('floor')
     expect(kinds()).toEqual([])
     expect(h.api().criticalPending).toBe(1)
+  })
+
+  describe('con el SoundProvider real del panel (T8)', () => {
+    const renderWithSound = () => {
+      const player = createFakeSoundPlayer()
+      let api!: AlertsApi
+      function Probe() {
+        api = useAlerts()
+        return null
+      }
+      renderWithProviders(
+        <SoundProvider player={player}>
+          <AlertsProvider station="kitchen">
+            <Probe />
+          </AlertsProvider>
+        </SoundProvider>,
+        { i18n: true, liveRegion: true },
+      )
+      return { player, push: (drafts: AlertDraft[]) => act(() => api.push(drafts)) }
+    }
+
+    it('sin soundPlayer propio, una alerta alta suena por el reproductor del SoundProvider', () => {
+      const { player, push } = renderWithSound()
+      push([newDraft(1)])
+      expect(player.cues()).toEqual(['new'])
+    })
+
+    it('silenciado en el SoundProvider no suena (RF45)', () => {
+      localStorage.setItem(MUTED_STORAGE_KEY, 'true')
+      const { player, push } = renderWithSound()
+      push([newDraft(1)])
+      expect(player.play).not.toHaveBeenCalled()
+    })
   })
 
   it('fuera de un AlertsProvider useAlerts avisa del error de uso', () => {

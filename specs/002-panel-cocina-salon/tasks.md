@@ -114,7 +114,7 @@
   - **Skills:** `ui-ux-pro-max` (avisos, regiones vivas, temporizadores ajustables WCAG 2.2.1), `emil-design-eng` (entrada y salida por el mismo lado, pausa con la pestaña oculta), `animate` + `motion` (`AnimatePresence`, escalonado de la ref 3), `ask-sonner` (solo como referencia de comportamiento; sin agregar la librería, plan §1.1), `ponytail`.
   - **Hecho cuando:** cada fila de la tabla §3.4 se ve en el panel con su prioridad; ninguna crítica se cierra sin "Entendido"; `npm test` en verde.
 
-- [ ] **T8. Sonido y pantalla encendida**
+- [x] **T8. Sonido y pantalla encendida**
   - **Requisitos:** RF3 (desbloqueo con "Ingresar"), RF42-RF46, RF51 (sonido de conexión); [P18] RF61; RNF12 (plan §5.6, §9.5 SoundPill, §11).
   - **Tests primero (rojo):**
     - `tests/panel/sound/soundPlayer.test.ts` (con `AudioContext` falso): sin constructor → `unsupported`; `locked` hasta `unlock()`; `unlock()` crea el contexto y lo reanuda → `ready`; `statechange` a `suspended` → `locked`; `play` programa las notas del cue (frecuencias y duraciones de plan §11); dos `play` en menos de 1 s → uno solo; en `locked` no suena.
