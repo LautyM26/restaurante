@@ -21,6 +21,7 @@ import { ServiceError } from '../../services/contracts'
 import type { RealtimeStatus } from '../../services/contracts'
 import { usePanelServices } from '../../services/PanelServicesContext'
 import { useNow } from '../../state/useNow'
+import { useOptionalAlerts } from '../alerts/AlertsContext'
 
 /** Una comanda tal como la muestra el tablero. */
 export interface BoardItem {
@@ -56,6 +57,8 @@ export interface BoardApi {
   focusRequest: FocusRequest | null
   /** Pide llevar la vista a la tarjeta (cambia de columna en celular), enfocarla y resaltarla ("Ver", RF39). */
   focusOrder: (id: string) => void
+  /** Envía alertas a la cola (por ejemplo, "esa comanda ya no está activa", CL27). */
+  pushAlerts: (drafts: AlertDraft[]) => void
 }
 
 export interface FocusRequest {
@@ -90,7 +93,7 @@ export function BoardProvider({
   children,
 }: {
   station: Station
-  /** Recibe las alertas del tablero; la cola real llega con `AlertsProvider` (T7). */
+  /** Recibe las alertas del tablero; por defecto, la cola del `AlertsProvider` que lo envuelve (si hay). */
   pushAlerts?: (drafts: AlertDraft[]) => void
   children: ReactNode
 }) {
@@ -107,11 +110,12 @@ export function BoardProvider({
   const [focusRequest, setFocusRequest] = useState<FocusRequest | null>(null)
 
   // Lo vigente para los callbacks de servicio, que viven más que un render.
+  const alerts = useOptionalAlerts()
   const stationRef = useRef(station)
-  const pushRef = useRef(pushAlerts)
+  const pushRef = useRef(pushAlerts ?? alerts?.push)
   useEffect(() => {
     stationRef.current = station
-    pushRef.current = pushAlerts
+    pushRef.current = pushAlerts ?? alerts?.push
   })
   const entries = useRef(new Map<string, Entry>())
   const pendingMoves = useRef(new Map<string, { from: OrderStatus; to: OrderStatus }>())
@@ -322,7 +326,7 @@ export function BoardProvider({
         ingest(updated, { self: true }) // la respuesta confirma; si el eco llegó antes, no cambia nada (RF27)
         markUpdated()
         if (UNDO_TARGETS.includes(to) && !isStepBack(from, to)) {
-          push(alert('move.undo', {}, { ttlMs: UNDO_MS, action: () => void move(id, from) }))
+          push(alert('move.undo', { status: to }, { ttlMs: UNDO_MS, action: () => void move(id, from) }))
         }
       } catch (error) {
         selfMoves.current.delete(echoKey)
@@ -361,6 +365,12 @@ export function BoardProvider({
 
   const focusOrder = useCallback((id: string) => setFocusRequest((last) => ({ id, nonce: (last?.nonce ?? 0) + 1 })), [])
 
+  // Las alertas ligadas a un estado (p. ej. "pedido nuevo", pendiente) se retiran cuando la comanda cambia (RF40, CL43).
+  const prune = alerts?.prune
+  useEffect(() => {
+    prune?.((item) => !item.validWhile || entries.current.get(item.validWhile.orderId)?.order.status === item.validWhile.status)
+  }, [version, prune])
+
   const value = useMemo<BoardApi>(() => {
     const items: BoardItem[] = []
     for (const [id, entry] of entries.current) {
@@ -380,10 +390,10 @@ export function BoardProvider({
       station,
       now,
     )
-    return { status, items, counts, now, connection, frozen, lastUpdatedAt, move, acknowledgeCancel, reload, focusRequest, focusOrder }
+    return { status, items, counts, now, connection, frozen, lastUpdatedAt, move, acknowledgeCancel, reload, focusRequest, focusOrder, pushAlerts: push }
     // `version` invalida el cálculo cuando cambian las refs (comandas y movimientos en curso).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [version, status, station, now, connection, frozen, lastUpdatedAt, move, acknowledgeCancel, reload, focusRequest, focusOrder])
+  }, [version, status, station, now, connection, frozen, lastUpdatedAt, move, acknowledgeCancel, reload, focusRequest, focusOrder, push])
 
   return <BoardContext.Provider value={value}>{children}</BoardContext.Provider>
 }

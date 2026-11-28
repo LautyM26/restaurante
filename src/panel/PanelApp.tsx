@@ -1,5 +1,5 @@
 // Raíz del panel de cocina y salón (plan §3): servicios, idioma, movimiento, puerta de autenticación y, con sesión,
-// estación (StationGate) + estado del tablero (BoardProvider) + cáscara (PanelShell). Las alertas se suman en T7.
+// estación (StationGate) + estado del tablero (BoardProvider) + cáscara (PanelShell).
 import { useEffect } from 'react'
 import { MotionConfig } from 'motion/react'
 import { I18nProvider } from '../i18n/I18nContext'
@@ -7,7 +7,9 @@ import type { PanelServices } from '../services/contracts'
 import { PanelServicesProvider } from '../services/PanelServicesContext'
 import { AuthProvider } from './auth/AuthContext'
 import { AuthGate } from './auth/AuthGate'
+import { AlertsProvider } from './alerts/AlertsContext'
 import { BoardProvider } from './board/BoardContext'
+import { LiveRegionProvider } from '../ui/LiveRegion'
 import { PanelShell } from './shell/PanelShell'
 import { StationProvider, useStation } from './station/StationContext'
 import { StationGate } from './station/StationGate'
@@ -17,9 +19,11 @@ function BoardArea() {
   const { station } = useStation()
   if (!station) return null
   return (
-    <BoardProvider key={station} station={station}>
-      <PanelShell />
-    </BoardProvider>
+    <AlertsProvider station={station}>
+      <BoardProvider key={station} station={station}>
+        <PanelShell />
+      </BoardProvider>
+    </AlertsProvider>
   )
 }
 
@@ -34,15 +38,17 @@ export function PanelApp({ services }: { services: PanelServices }) {
     <PanelServicesProvider services={services}>
       <I18nProvider>
         <MotionConfig reducedMotion="user">
-          <AuthProvider>
-            <AuthGate>
-              <StationProvider>
-                <StationGate>
-                  <BoardArea />
-                </StationGate>
-              </StationProvider>
-            </AuthGate>
-          </AuthProvider>
+          <LiveRegionProvider>
+            <AuthProvider>
+              <AuthGate>
+                <StationProvider>
+                  <StationGate>
+                    <BoardArea />
+                  </StationGate>
+                </StationProvider>
+              </AuthGate>
+            </AuthProvider>
+          </LiveRegionProvider>
         </MotionConfig>
       </I18nProvider>
     </PanelServicesProvider>

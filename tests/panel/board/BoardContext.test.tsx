@@ -3,6 +3,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { AlertDraft } from '../../../src/domain/alertRules'
 import type { Station } from '../../../src/domain/board'
 import type { Order, OrderEvent, OrderStatus } from '../../../src/domain/types'
+import { I18nProvider } from '../../../src/i18n/I18nContext'
+import { LiveRegionProvider } from '../../../src/ui/LiveRegion'
+import { AlertsProvider, useAlerts } from '../../../src/panel/alerts/AlertsContext'
+import type { AlertsApi } from '../../../src/panel/alerts/AlertsContext'
 import { BoardProvider, useBoard } from '../../../src/panel/board/BoardContext'
 import type { BoardApi } from '../../../src/panel/board/BoardContext'
 import { ServiceError } from '../../../src/services/contracts'
@@ -12,6 +16,7 @@ import type { FakeAuthService } from '../../fixtures/fakeAuthService'
 import { makeBoardOrder } from '../../fixtures/boardOrders'
 import { createFakeOrderService } from '../../fixtures/fakeOrderService'
 import type { FakeOrderService } from '../../fixtures/fakeOrderService'
+import { createFakeSoundPlayer } from '../../fixtures/fakeSoundPlayer'
 import { createFakeRealtimeStatus } from '../../fixtures/fakeRealtimeStatus'
 import type { FakeRealtimeStatus } from '../../fixtures/fakeRealtimeStatus'
 
@@ -550,5 +555,64 @@ describe('BoardProvider: pedido de foco para "Ver" (RF39)', () => {
     expect(s.board().focusRequest?.nonce).not.toBe(first?.nonce)
     act(() => s.board().focusOrder('b'))
     expect(s.board().focusRequest).toMatchObject({ id: 'b' })
+  })
+})
+
+describe('BoardProvider con AlertsProvider: del evento a la alerta visible (spec §3.4)', () => {
+  function setupWithAlerts(orders: Order[], station: Station) {
+    const orderService = createFakeOrderService({ orders })
+    orderService.listOrders.mockImplementation(async ({ statuses }) => orderService.orders.filter((o) => !statuses || statuses.includes(o.status)))
+    const player = createFakeSoundPlayer()
+    let board!: BoardApi
+    let alerts!: AlertsApi
+    function Probe() {
+      board = useBoard()
+      alerts = useAlerts()
+      return null
+    }
+    render(
+      <PanelServicesProvider services={{ orderService, authService: createFakeAuthService(), realtime: createFakeRealtimeStatus() }}>
+        <I18nProvider>
+          <LiveRegionProvider>
+            <AlertsProvider station={station} soundPlayer={player}>
+              <BoardProvider station={station}>
+                <Probe />
+              </BoardProvider>
+            </AlertsProvider>
+          </LiveRegionProvider>
+        </I18nProvider>
+      </PanelServicesProvider>,
+    )
+    return { orderService, player, board: () => board, alerts: () => alerts }
+  }
+
+  it('un pedido nuevo en vivo en Cocina es una alerta alta con sonido; el confirmado la retira (CL43)', async () => {
+    const s = setupWithAlerts([], 'kitchen')
+    await waitFor(() => expect(s.board().status).toBe('ready'))
+    const order = fresh('pending', { id: 'n1', code: 'NUEVO' })
+    act(() => s.orderService.emit(created(order)))
+    expect(s.alerts().visible.map((a) => a.kind)).toEqual(['order.new'])
+    expect(s.player.cues()).toEqual(['new'])
+    act(() => s.orderService.emit(changed(advanced(order, 'accepted'), 'pending')))
+    expect(s.alerts().visible).toEqual([])
+  })
+
+  it('una cancelación en preparación llega como alerta crítica y la carga inicial no alerta', async () => {
+    const prep = fresh('preparing', { id: 'p1', code: 'PREP' })
+    const s = setupWithAlerts([prep], 'kitchen')
+    await waitFor(() => expect(s.board().status).toBe('ready'))
+    expect(s.alerts().visible).toEqual([])
+    act(() => s.orderService.emit(changed(advanced(prep, 'cancelled'), 'preparing')))
+    expect(s.alerts().criticalPending).toBe(1)
+    expect(s.alerts().current).toMatchObject({ kind: 'order.cancelled', orderId: 'p1' })
+  })
+
+  it('en Salón, un pedido que pasa a listo es una alerta alta con el cue "ready"', async () => {
+    const prep = fresh('preparing', { id: 'p1', code: 'PREP' })
+    const s = setupWithAlerts([prep], 'floor')
+    await waitFor(() => expect(s.board().status).toBe('ready'))
+    act(() => s.orderService.emit(changed(advanced(prep, 'ready'), 'preparing')))
+    expect(s.alerts().visible.map((a) => a.kind)).toEqual(['order.ready'])
+    expect(s.player.cues()).toEqual(['ready'])
   })
 })

@@ -4,8 +4,9 @@
 // Una tarjeta cancelada que espera "Entendido" se queda en la columna en que estaba (`cancelledFrom`).
 // Con la sesión vencida el tablero se atenúa y queda `inert` (RF7). El movimiento entre columnas es solo de
 // posición (180 ms); con movimiento reducido no hay animación (MotionConfig `reducedMotion="user"`).
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { LayoutGroup, motion } from 'motion/react'
+import { staticAlert } from '../../domain/alertRules'
 import { STATION_COLUMNS, columnFor, groupBoard } from '../../domain/board'
 import type { ColumnDef, ColumnId, Station } from '../../domain/board'
 import { useI18n } from '../../i18n/I18nContext'
@@ -20,9 +21,8 @@ import { ColumnTabs, tabIdFor } from './ColumnTabs'
 import { KanbanColumn } from './KanbanColumn'
 import { OrderTicket } from './OrderTicket'
 
-/** Cuánto dura el resaltado de la tarjeta a la que se llevó la vista (RF39) y el aviso del modal cerrado (CL27). */
+/** Cuánto dura el resaltado de la tarjeta a la que se llevó la vista (RF39) . */
 const HIGHLIGHT_MS = 1200
-const NOTICE_MS = 6000
 const PANEL_ID = 'board-column-panel'
 const MOVE_TRANSITION = { layout: { duration: 0.18, ease: EASE.outStrong } }
 
@@ -39,8 +39,13 @@ export function KanbanBoard({ station }: { station: Station }) {
   // Celular: columna elegida (Cocina empieza en "Nuevos", Salón en "Listas para servir": la primera de cada una).
   const [active, setActive] = useState<ColumnId>(columns[0].id)
   const [cancelId, setCancelId] = useState<string | null>(null)
-  const [notice, setNotice] = useState(false)
   const [highlight, setHighlight] = useState<FocusRequest | null>(null)
+  const { pushAlerts } = board
+  // CL27: la comanda dejó de estar activa con el modal abierto; el aviso sale por el sistema de alertas.
+  const notifyUnavailable = useCallback(() => {
+    const draft = staticAlert('order.noLongerActive', station, {}, 'order.noLongerActive')
+    if (draft) pushAlerts([draft])
+  }, [pushAlerts, station])
   const rootRef = useRef<HTMLDivElement>(null)
   const handledFocus = useRef(0)
 
@@ -71,12 +76,6 @@ export function KanbanBoard({ station }: { station: Station }) {
     const timer = setTimeout(() => setHighlight(null), HIGHLIGHT_MS)
     return () => clearTimeout(timer)
   }, [highlight])
-
-  useEffect(() => {
-    if (!notice) return
-    const timer = setTimeout(() => setNotice(false), NOTICE_MS)
-    return () => clearTimeout(timer)
-  }, [notice])
 
   const renderColumn = (definition: ColumnDef) => {
     const entries = groups[definition.id]
@@ -148,11 +147,7 @@ export function KanbanBoard({ station }: { station: Station }) {
           {content}
         </div>
       </LayoutGroup>
-      {/* Región viva siempre presente: el aviso se anuncia al cambiar su texto. El sistema de alertas llega en T7. */}
-      <p role="status" className={notice ? 'rounded-2xl border border-hairline bg-coal-800 px-4 py-3 text-bone-50' : 'sr-only'}>
-        {notice && t('panel.board.noLongerActive')}
-      </p>
-      <CancelOrderDialog orderId={cancelId} onClose={() => setCancelId(null)} onUnavailable={() => setNotice(true)} />
+      <CancelOrderDialog orderId={cancelId} onClose={() => setCancelId(null)} onUnavailable={notifyUnavailable} />
     </div>
   )
 }

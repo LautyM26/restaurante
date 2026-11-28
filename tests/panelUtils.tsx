@@ -2,6 +2,7 @@
 import type { ReactElement } from 'react'
 import { vi } from 'vitest'
 import type { Station } from '../src/domain/board'
+import { AlertsProvider } from '../src/panel/alerts/AlertsContext'
 import { BoardProvider } from '../src/panel/board/BoardContext'
 import { AuthProvider } from '../src/panel/auth/AuthContext'
 import { PanelServicesProvider } from '../src/services/PanelServicesContext'
@@ -9,6 +10,8 @@ import { createFakeAuthService } from './fixtures/fakeAuthService'
 import type { FakeAuthService } from './fixtures/fakeAuthService'
 import { createFakeOrderService } from './fixtures/fakeOrderService'
 import type { FakeOrderService } from './fixtures/fakeOrderService'
+import { createFakeSoundPlayer } from './fixtures/fakeSoundPlayer'
+import type { FakeSoundPlayer } from './fixtures/fakeSoundPlayer'
 import { createFakeRealtimeStatus } from './fixtures/fakeRealtimeStatus'
 import type { FakeRealtimeStatus } from './fixtures/fakeRealtimeStatus'
 import type { Order } from '../src/domain/types'
@@ -67,7 +70,8 @@ export function renderPanelBoard(
     authService = createFakeAuthService(),
     realtime = createFakeRealtimeStatus(),
     orderService = createFakeOrderService({ orders }),
-  }: { orders?: Order[]; station?: Station; authService?: FakeAuthService; realtime?: FakeRealtimeStatus; orderService?: FakeOrderService } = {},
+    soundPlayer = createFakeSoundPlayer(),
+  }: { orders?: Order[]; station?: Station; authService?: FakeAuthService; realtime?: FakeRealtimeStatus; orderService?: FakeOrderService; soundPlayer?: FakeSoundPlayer } = {},
 ) {
   orderService.updateOrderStatus.mockImplementation(async (id, to) => {
     const index = orderService.orders.findIndex((o) => o.id === id)
@@ -80,10 +84,12 @@ export function renderPanelBoard(
   const result = renderWithProviders(
     <PanelServicesProvider services={{ orderService, authService, realtime }}>
       <AuthProvider>
-        <BoardProvider station={station}>{ui}</BoardProvider>
+        <AlertsProvider station={station} soundPlayer={soundPlayer}>
+          <BoardProvider station={station}>{ui}</BoardProvider>
+        </AlertsProvider>
       </AuthProvider>
     </PanelServicesProvider>,
-    { i18n: true },
+    { i18n: true, liveRegion: true },
   )
-  return { ...result, orderService, authService, realtime }
+  return { ...result, orderService, authService, realtime, soundPlayer }
 }

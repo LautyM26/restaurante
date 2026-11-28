@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Station } from '../../../src/domain/board'
 import type { Order, OrderItem, OrderStatus } from '../../../src/domain/types'
 import { useBoard } from '../../../src/panel/board/BoardContext'
+import { AlertStack } from '../../../src/panel/alerts/AlertStack'
 import { KanbanBoard } from '../../../src/panel/board/KanbanBoard'
 import { ServiceError } from '../../../src/services/contracts'
 import { createFakeAuthService, testUser } from '../../fixtures/fakeAuthService'
@@ -30,11 +31,21 @@ const order = (status: OrderStatus, id: string, over: Partial<Order> = {}) =>
 /** Una hora posterior a la de cualquier comanda sembrada (el tablero se queda con la actualización más nueva). */
 const later = () => new Date(Date.now() + 10 * 60_000).toISOString()
 
+function BoardAlertStack() {
+  return <AlertStack onView={useBoard().focusOrder} />
+}
+
 /** Una comanda por columna de Cocina. */
 const KITCHEN = [order('pending', 'nu'), order('accepted', 'co'), order('preparing', 'pr'), order('ready', 'li')]
 
 function renderBoard(station: Station, orders: Order[], options: Parameters<typeof renderPanelBoard>[1] = {}) {
-  return renderPanelBoard(<KanbanBoard station={station} />, { orders, station, ...options })
+  return renderPanelBoard(
+    <>
+      <KanbanBoard station={station} />
+      <BoardAlertStack />
+    </>,
+    { orders, station, ...options },
+  )
 }
 const region = (name: RegExp | string) => screen.getByRole('region', { name })
 
@@ -205,7 +216,7 @@ describe('KanbanBoard: cancelar con confirmación (RF25)', () => {
       }),
     )
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-    expect(screen.getByRole('status')).toHaveTextContent('Esta comanda ya no está activa')
+    expect(await within(await screen.findByTestId('alert-stack')).findByText('Esta comanda ya no está activa')).toBeInTheDocument()
   })
 
   it('una comanda cancelada por otro en preparación queda en su columna con el sello hasta "Entendido" (RF35)', async () => {

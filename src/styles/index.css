@@ -518,3 +518,17 @@
     opacity: 0;
   }
 }
+
+/* Barra de tiempo restante de un aviso (AlertStack): solo `transform`, lineal; la duración y la pausa van en línea. */
+@keyframes alert-timer {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+.alert-timer {
+  animation: alert-timer linear forwards;
+}

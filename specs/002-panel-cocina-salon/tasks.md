@@ -101,7 +101,7 @@
   - **Skills:** `design-taste-frontend` y `frontend-design` (tarjeta y jerarquía), `impeccable` (modo *operate*, color con rareza), `ui-ux-pro-max` (objetivos táctiles, alternativa al arrastre WCAG 2.5.7), `animate` + `motion` (frecuencia alta = movimiento mínimo, `layout="position"`), `emil-design-eng` (presión y flecha), `break-ui` (peor caso de datos), `mobile-native`.
   - **Hecho cuando:** desde el panel se lleva un pedido de "Nuevas" a "Entregado" con botones y se cancela con confirmación; con la carta abierta en otra pestaña el cliente ve cada estado; `npm test` en verde.
 
-- [ ] **T7. Sistema de alertas: cola, modal crítico, pila de avisos, anuncios y título**
+- [x] **T7. Sistema de alertas: cola, modal crítico, pila de avisos, anuncios y título**
   - **Requisitos:** RF32-RF41, RF44 (repetición, con el reproductor falso), RF60; RNF3, RNF11 (plan §5.5, §9.5 AlertDialogHost/AlertStack, §10).
   - **Tests primero (rojo):**
     - `tests/panel/alerts/AlertsContext.test.tsx` (con `fakeSoundPlayer`): `push` de una alerta alta reproduce su sonido y la anuncia por la región viva con el texto completo; la informativa se anuncia sin sonido; la crítica no se anuncia por la región (la anuncia el `alertdialog`) y repite su sonido cada 30 s hasta 5 veces o hasta "Entendido" (timers falsos); ráfaga → un solo sonido; `prune` llamado por el tablero retira la alerta obsoleta (CL43); cambio de estación descarta las no críticas ajenas (CL30).

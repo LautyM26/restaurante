@@ -59,6 +59,12 @@ function push(state: AlertQueueState, draft: AlertDraft, now: number): AlertQueu
   return { ...base, recentNew: [], stack: upsert(rest, burstItem) }
 }
 
+/** Filtra la pila; si no sale nada devuelve el mismo estado, para no provocar renders de más. */
+function keepOnly(state: AlertQueueState, keep: (item: AlertItem) => boolean): AlertQueueState {
+  const stack = state.stack.filter(keep)
+  return stack.length === state.stack.length ? state : { ...state, stack }
+}
+
 export function alertQueueReducer(state: AlertQueueState, action: AlertQueueAction): AlertQueueState {
   switch (action.type) {
     case 'push':
@@ -68,9 +74,9 @@ export function alertQueueReducer(state: AlertQueueState, action: AlertQueueActi
     case 'ack':
       return { ...state, critical: state.critical.filter((a) => a.id !== action.id) }
     case 'prune':
-      return { ...state, stack: state.stack.filter(action.isValid) }
+      return keepOnly(state, action.isValid)
     case 'stationChanged':
-      return { ...state, stack: state.stack.filter(action.keep) }
+      return keepOnly(state, action.keep)
     case 'clear':
       return { ...initialAlertQueueState, nextId: state.nextId }
   }

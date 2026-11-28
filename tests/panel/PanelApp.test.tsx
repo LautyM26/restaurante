@@ -1,5 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { act } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { Order } from '../../src/domain/types'
 import { PanelApp } from '../../src/panel/PanelApp'
@@ -8,7 +9,7 @@ import { createFakeAuthService } from '../fixtures/fakeAuthService'
 import { makeBoardOrder } from '../fixtures/boardOrders'
 import { createFakeOrderService } from '../fixtures/fakeOrderService'
 import { createFakeRealtimeStatus } from '../fixtures/fakeRealtimeStatus'
-import { expectNoA11yViolations, renderPanel } from '../panelUtils'
+import { expectNoA11yViolations, renderPanel, stubViewport } from '../panelUtils'
 
 const servicesFor = (authService = createFakeAuthService(), orders: Order[] = [], realtime = createFakeRealtimeStatus()) => ({
   orderService: createFakeOrderService({ orders }),
@@ -90,5 +91,28 @@ describe('PanelApp (con sesión)', () => {
     localStorage.setItem(STATION_STORAGE_KEY, 'kitchen')
     const second = renderPanel(<PanelApp services={servicesFor()} />)
     await expectNoA11yViolations(second.container)
+  })
+
+  it('el título de la pestaña lleva la cantidad de nuevas y una cancelación crítica abre el modal hasta "Entendido" (RF35, RF41)', async () => {
+    stubViewport(true)
+    localStorage.setItem(STATION_STORAGE_KEY, 'kitchen')
+    const prep = makeBoardOrder('preparing', { id: 'p1', code: 'PREP', tableId: 12, createdAt: new Date().toISOString() })
+    const newer = makeBoardOrder('pending', { id: 'n1', code: 'NEW1', createdAt: new Date().toISOString() })
+    const services = servicesFor(createFakeAuthService(), [prep, newer])
+    renderPanel(<PanelApp services={services} />)
+    await screen.findByRole('article', { name: /PREP/ })
+    await waitFor(() => expect(document.title).toBe('(1) Cocina · Fogón'))
+    const at = new Date(Date.now() + 10 * 60_000).toISOString()
+    act(() =>
+      services.orderService.emit({
+        type: 'order.status_changed',
+        previousStatus: 'preparing',
+        order: { ...prep, status: 'cancelled', updatedAt: at, statusHistory: [...prep.statusHistory, { status: 'cancelled', at }] },
+      }),
+    )
+    const alert = await screen.findByRole('alertdialog', { name: /Pedido PREP cancelado/i })
+    expect(alert).toHaveAccessibleDescription(/Mesa 12/)
+    await userEvent.click(within(alert).getByRole('button', { name: 'Entendido' }))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
   })
 })
