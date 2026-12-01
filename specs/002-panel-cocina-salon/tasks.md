@@ -142,7 +142,7 @@
   - **Skills:** `ui-ux-pro-max` (confirmación y enfriamiento), `emil-design-eng`, `mobile-native` (carta en celular), `ponytail`.
   - **Hecho cuando:** desde la carta se llama al mozo, el Salón lo ve y suena, y "Atendida" lo quita en todas las pestañas; la suite de la 001 sigue verde; `npm test` en verde.
 
-- [ ] **T10. Flujo completo, verificación final y regresión**
+- [ ] **T10. Flujo completo, verificación final y regresión** — parcial: flujo y regresión en verde; verificación con navegador pendiente del usuario (ver verificacion-final.md)
   - **Requisitos:** criterios de finalización (spec §8); RNF1-RNF5, RNF10, RNF11; regresión de todos los RF.
   - **Tests primero (rojo):** `tests/panel/flow.test.tsx` (integración con el mock real compartiendo storage y `fakeChannel`, sin latencia): `CustomerApp` con `?mesa=12` envía un pedido → `PanelApp` (sesión de demo, Cocina) muestra la tarjeta y la alerta "Pedido nuevo" → Confirmar, Empezar, Listo → el panel en Salón recibe "Listo para servir" → Entregar → la carta muestra cada estado en "Mis pedidos" y el pedido sale del tablero; luego un segundo pedido cancelado en preparación muestra el modal crítico en Cocina; [P12] la carta llama al mozo y el Salón lo atiende.
   - **Verificación final (registrada en el reporte):**
