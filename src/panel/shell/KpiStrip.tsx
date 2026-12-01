@@ -4,7 +4,7 @@
 import type { BoardCounts, Station } from '../../domain/board'
 import { useI18n } from '../../i18n/I18nContext'
 
-type Metric = 'new' | 'preparing' | 'ready' | 'inKitchen' | 'delayed'
+type Metric = 'new' | 'preparing' | 'ready' | 'inKitchen' | 'delayed' | 'calls'
 type Tone = 'normal' | 'ok' | 'alert'
 
 const METRICS: Record<Station, readonly Metric[]> = {
@@ -12,7 +12,8 @@ const METRICS: Record<Station, readonly Metric[]> = {
   floor: ['ready', 'inKitchen', 'delayed'],
 }
 
-const VALUE: Record<Metric, (counts: BoardCounts) => number> = {
+// `calls` no sale de las comandas: llega aparte (`callsCount`).
+const VALUE: Record<Exclude<Metric, 'calls'>, (counts: BoardCounts) => number> = {
   new: (c) => c.new,
   preparing: (c) => c.inProgress,
   ready: (c) => c.ready,
@@ -20,17 +21,20 @@ const VALUE: Record<Metric, (counts: BoardCounts) => number> = {
   delayed: (c) => c.delayed,
 }
 
-const toneOf = (metric: Metric, value: number): Tone => (metric === 'delayed' && value > 0 ? 'alert' : metric === 'ready' ? 'ok' : 'normal')
+const toneOf = (metric: Metric, value: number): Tone =>
+  (metric === 'delayed' || metric === 'calls') && value > 0 ? 'alert' : metric === 'ready' ? 'ok' : 'normal'
 
 const TONE_CLASS: Record<Tone, string> = { normal: 'text-bone-50', ok: 'text-herb-400', alert: 'text-chili-400' }
 
-export function KpiStrip({ station, counts }: { station: Station; counts: BoardCounts }) {
+/** `callsCount` (llamadas de mesa abiertas, RF19 [P12]) solo cuenta en Salón; sin él, no hay cifra de llamadas. */
+export function KpiStrip({ station, counts, callsCount }: { station: Station; counts: BoardCounts; callsCount?: number }) {
   const { t } = useI18n()
+  const metrics = station === 'floor' && callsCount !== undefined ? [...METRICS.floor, 'calls' as const] : METRICS[station]
 
   return (
     <ul aria-label={t('panel.kpi.label')} className="flex items-end justify-between gap-2 px-4 py-4 md:justify-start md:gap-0 md:px-6 md:py-6">
-      {METRICS[station].map((metric, index, all) => {
-        const value = VALUE[metric](counts)
+      {metrics.map((metric, index, all) => {
+        const value = metric === 'calls' ? (callsCount ?? 0) : VALUE[metric](counts)
         const tone = toneOf(metric, value)
         return (
           <li key={metric} data-tone={tone} className="relative min-w-0 flex-1 md:flex-none md:pr-16 md:pl-8 md:first:pl-0">

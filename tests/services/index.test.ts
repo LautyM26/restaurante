@@ -124,3 +124,23 @@ describe('createPanelServices', () => {
     await expect(orderService.listOrders({})).rejects.toMatchObject({ code: 'UNAUTHORIZED' })
   })
 })
+
+describe('llamadas de mesa [P12]', () => {
+  it('buildMockServices incluye tableService y la carta lo ve con otra instancia sobre el mismo almacenamiento', async () => {
+    const backing = createMemoryStorage()
+    const hub = createFakeChannelHub()
+    const build = () =>
+      buildMockServices({ latencyMs: 0, autoAdvance: false }, { storage: createSafeStorage(() => backing), channelFactory: hub.factory })
+    const customer = build().tableService!
+    const staff = build().tableService!
+    const call = await customer.callWaiter(7)
+    expect(await staff.listOpenCalls()).toEqual([call])
+  })
+
+  it('createPanelServices comparte el tableService con createServices', async () => {
+    const panel = createPanelServices()
+    expect(panel.tableService).toBe(createServices().tableService)
+    const call = await createServices().tableService!.callWaiter(9)
+    expect(await panel.tableService!.listOpenCalls()).toContainEqual(call)
+  })
+})

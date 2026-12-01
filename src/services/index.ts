@@ -7,6 +7,8 @@ import { createMockMenuService } from './mock/mockMenuService'
 import type { MockMenuService } from './mock/mockMenuService'
 import { createMockOrderService } from './mock/mockOrderService'
 import { createMockRealtimeStatus } from './mock/mockRealtimeStatus'
+import { createMockTableService } from './mock/mockTableService'
+import type { MockTableService } from './mock/mockTableService'
 import type { MockRealtimeStatus } from './mock/mockRealtimeStatus'
 import type { ChannelFactory, MockOrderService } from './mock/mockOrderService'
 import { createLocalStorage } from './storage'
@@ -21,6 +23,7 @@ export interface MockConfig {
 export interface MockServices extends Services {
   menuService: MockMenuService
   orderService: MockOrderService
+  tableService: MockTableService
 }
 
 const DEFAULT_LATENCY_MS = 400
@@ -50,7 +53,12 @@ export function buildMockServices(
     menuService: instantMenu,
     ...(deps.channelFactory ? { channelFactory: deps.channelFactory } : {}),
   })
-  return { menuService, orderService }
+  const tableService = createMockTableService({
+    storage,
+    latencyMs: config.latencyMs,
+    ...(deps.channelFactory ? { channelFactory: deps.channelFactory } : {}),
+  })
+  return { menuService, orderService, tableService }
 }
 
 let instance: MockServices | undefined
@@ -87,6 +95,7 @@ export function createPanelServices(): MockPanelServices {
       authService,
       realtime: createMockRealtimeStatus(),
       orderService: withStaffAuth(raw.orderService, authService),
+      tableService: raw.tableService,
     }
   }
   return panelInstance

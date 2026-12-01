@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Menu } from '../../../src/domain/types'
 import { Hero } from '../../../src/features/hero/Hero'
 import { LANG_STORAGE_KEY } from '../../../src/i18n/I18nContext'
+import { createFakeTableService } from '../../fixtures/fakeTableService'
 import { createTestServices } from '../../fixtures/services'
 import { makeDish, mains, starters } from '../../fixtures/menu'
 import { expectNoA11yViolations, renderWithProviders } from '../../utils'
@@ -116,6 +117,45 @@ describe('Hero: la portada (RF4)', () => {
   it('no tiene violaciones de accesibilidad', async () => {
     const { container } = renderHero()
     await screen.findByText('Mesa 12')
+    await expectNoA11yViolations(container)
+  })
+})
+
+describe('Hero: "Llamar al mozo" junto a la mesa (RF54)', () => {
+  beforeEach(() => {
+    window.localStorage.clear()
+    window.sessionStorage.clear()
+  })
+
+  const renderWithCall = (url = '/?mesa=12', withService = true) =>
+    renderWithProviders(
+      <main>
+        <Hero menu={menu} />
+      </main>,
+      { url, services: createTestServices(undefined, undefined, withService ? createFakeTableService() : undefined), i18n: true, table: true },
+    )
+
+  it('el botón aparece junto a la insignia de la mesa', async () => {
+    renderWithCall()
+    const button = await screen.findByRole('button', { name: 'Llamar al mozo' })
+    expect(screen.getByText('Mesa 12').closest('[data-table-row]')).toContainElement(button)
+  })
+
+  it('sin mesa válida no hay botón', async () => {
+    renderWithCall('/')
+    await screen.findByRole('heading', { level: 1 })
+    expect(screen.queryByRole('button', { name: 'Llamar al mozo' })).not.toBeInTheDocument()
+  })
+
+  it('sin servicio de llamadas la portada queda como antes', async () => {
+    renderWithCall('/?mesa=12', false)
+    await screen.findByText('Mesa 12')
+    expect(screen.queryByRole('button', { name: 'Llamar al mozo' })).not.toBeInTheDocument()
+  })
+
+  it('no tiene violaciones de accesibilidad con el botón', async () => {
+    const { container } = renderWithCall()
+    await screen.findByRole('button', { name: 'Llamar al mozo' })
     await expectNoA11yViolations(container)
   })
 })

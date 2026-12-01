@@ -9,6 +9,7 @@ import { createFakeAuthService } from '../fixtures/fakeAuthService'
 import { makeBoardOrder } from '../fixtures/boardOrders'
 import { createFakeOrderService } from '../fixtures/fakeOrderService'
 import { createFakeRealtimeStatus } from '../fixtures/fakeRealtimeStatus'
+import { createFakeTableService } from '../fixtures/fakeTableService'
 import { expectNoA11yViolations, renderPanel, stubViewport } from '../panelUtils'
 
 const servicesFor = (authService = createFakeAuthService(), orders: Order[] = [], realtime = createFakeRealtimeStatus()) => ({
@@ -114,5 +115,48 @@ describe('PanelApp (con sesión)', () => {
     expect(alert).toHaveAccessibleDescription(/Mesa 12/)
     await userEvent.click(within(alert).getByRole('button', { name: 'Entendido' }))
     await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+  })
+})
+
+describe('PanelApp: llamadas de mesa en el Salón ([P12], RF19, RF55, RF56)', () => {
+  const withTables = (tableService = createFakeTableService()) => ({ ...servicesFor(), tableService })
+
+  it('Salón: la franja y la cifra muestran las llamadas abiertas y "Atendida" las quita', async () => {
+    localStorage.setItem(STATION_STORAGE_KEY, 'floor')
+    const tableService = createFakeTableService({ calls: [{ callId: 'c1', tableId: 12, at: new Date().toISOString() }] })
+    renderPanel(<PanelApp services={withTables(tableService)} />)
+
+    const strip = await screen.findByRole('list', { name: 'Llamadas' })
+    expect(within(strip).getByText('Mesa 12')).toBeInTheDocument()
+    expect(screen.getByText('1 llamada')).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Atendida, mesa 12' }))
+    await waitFor(() => expect(screen.queryByRole('list', { name: 'Llamadas' })).not.toBeInTheDocument())
+    expect(screen.getByText('0 llamadas')).toBeInTheDocument()
+  })
+
+  it('una llamada nueva en vivo aparece en la franja', async () => {
+    localStorage.setItem(STATION_STORAGE_KEY, 'floor')
+    const tableService = createFakeTableService()
+    renderPanel(<PanelApp services={withTables(tableService)} />)
+    await waitFor(() => expect(tableService.subscriptions).toHaveLength(1))
+    act(() => tableService.emit({ type: 'table.waiter_called', callId: 'c9', tableId: 4, at: new Date().toISOString() }))
+    expect(await screen.findByRole('list', { name: 'Llamadas' })).toHaveTextContent('Mesa 4')
+  })
+
+  it('Cocina no muestra ni pide llamadas', async () => {
+    localStorage.setItem(STATION_STORAGE_KEY, 'kitchen')
+    const tableService = createFakeTableService({ calls: [{ callId: 'c1', tableId: 12, at: new Date().toISOString() }] })
+    renderPanel(<PanelApp services={withTables(tableService)} />)
+    await screen.findByRole('list', { name: 'Resumen del tablero' })
+    expect(tableService.subscribe).not.toHaveBeenCalled()
+    expect(screen.queryByText(/llamadas?$/)).not.toBeInTheDocument()
+  })
+
+  it('sin servicio de llamadas el Salón queda como antes', async () => {
+    localStorage.setItem(STATION_STORAGE_KEY, 'floor')
+    renderPanel(<PanelApp services={servicesFor()} />)
+    await screen.findByText('0 en cocina')
+    expect(screen.queryByText(/llamadas?$/)).not.toBeInTheDocument()
   })
 })

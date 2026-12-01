@@ -6,6 +6,7 @@ import type { DemoHelpers } from '../../src/services/mock/demoHelpers'
 import { createMockAuthService } from '../../src/services/mock/mockAuthService'
 import { createMockMenuService } from '../../src/services/mock/mockMenuService'
 import { createMockRealtimeStatus } from '../../src/services/mock/mockRealtimeStatus'
+import { createMockTableService } from '../../src/services/mock/mockTableService'
 import { createMockOrderService } from '../../src/services/mock/mockOrderService'
 import { createSafeStorage } from '../../src/services/storage'
 import { createFakeChannelHub } from '../fixtures/fakeChannel'
@@ -270,5 +271,40 @@ describe('ayudas del panel: setConnection y cancelAsCustomer (solo DEV, plan §7
     const order = await orderService.createOrder(flanOrder())
     await orderService.updateOrderStatus(order.id, 'accepted', 'pending')
     await expect(demo.cancelAsCustomer!(order.code)).rejects.toMatchObject({ code: 'INVALID_TRANSITION' })
+  })
+})
+
+describe('ayuda del panel: callWaiter (solo DEV, plan §7.4 [P12])', () => {
+  function tableSetup(withTables = true) {
+    const backing = createMemoryStorage()
+    const storage = createSafeStorage(() => backing)
+    const menuService = createMockMenuService({ storage, latencyMs: 0 })
+    const orderService = createMockOrderService({ storage, latencyMs: 0, autoAdvance: false, menuService, channelFactory: undefined })
+    const tableService = createMockTableService({ storage, latencyMs: 0, channelFactory: undefined })
+    const demo = installDemoHelpers({ menuService, orderService, ...(withTables ? { tableService } : {}) }, { target: {} })!
+    return { demo, tableService }
+  }
+
+  it('callWaiter(12) abre una llamada de esa mesa sin abrir la carta', async () => {
+    const { demo, tableService } = tableSetup()
+    const call = await demo.callWaiter!(12)
+    expect(call.tableId).toBe(12)
+    expect(await tableService.listOpenCalls()).toEqual([call])
+  })
+
+  it('una mesa inexistente se rechaza con INVALID_TABLE', async () => {
+    const { demo } = tableSetup()
+    await expect(demo.callWaiter!(99)).rejects.toMatchObject({ code: 'INVALID_TABLE' })
+  })
+
+  it('reset también borra las llamadas', async () => {
+    const { demo, tableService } = tableSetup()
+    await demo.callWaiter!(3)
+    await demo.reset()
+    expect(await tableService.listOpenCalls()).toEqual([])
+  })
+
+  it('sin tableService no existe la ayuda', () => {
+    expect(tableSetup(false).demo.callWaiter).toBeUndefined()
   })
 })

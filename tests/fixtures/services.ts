@@ -3,11 +3,13 @@
 import { vi } from 'vitest'
 import type { Services } from '../../src/services/contracts'
 import { createFakeOrderService } from './fakeOrderService'
+import type { FakeTableService } from './fakeTableService'
 
 type GetTable = Services['menuService']['getTable']
 type GetMenu = Services['menuService']['getMenu']
 
 export interface TestServices extends Services {
+  tableService?: FakeTableService
   menuService: Services['menuService'] & { getTable: ReturnType<typeof vi.fn<GetTable>>; getMenu: ReturnType<typeof vi.fn<GetMenu>> }
 }
 
@@ -18,9 +20,11 @@ export interface TestServices extends Services {
 export function createTestServices(
   getTable: GetTable = async (id) => ({ id }),
   getMenu: GetMenu = async () => ({ categories: [], dishes: [] }),
+  tableService?: FakeTableService,
 ): TestServices {
   return {
     menuService: { getMenu: vi.fn<GetMenu>(getMenu), getTable: vi.fn<GetTable>(getTable) },
     orderService: createFakeOrderService(),
+    ...(tableService ? { tableService } : {}),
   }
 }

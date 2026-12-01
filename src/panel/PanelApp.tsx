@@ -10,6 +10,7 @@ import { AuthProvider } from './auth/AuthContext'
 import { AuthGate } from './auth/AuthGate'
 import { AlertsProvider } from './alerts/AlertsContext'
 import { BoardProvider } from './board/BoardContext'
+import { CallsProvider } from './calls/CallsContext'
 import { LiveRegionProvider } from '../ui/LiveRegion'
 import { SoundProvider } from './sound/SoundContext'
 import { PanelShell } from './shell/PanelShell'
@@ -22,9 +23,11 @@ function BoardArea() {
   if (!station) return null
   return (
     <AlertsProvider station={station}>
-      <BoardProvider key={station} station={station}>
-        <PanelShell />
-      </BoardProvider>
+      <CallsProvider key={station} station={station}>
+        <BoardProvider key={station} station={station}>
+          <PanelShell />
+        </BoardProvider>
+      </CallsProvider>
     </AlertsProvider>
   )
 }

@@ -127,7 +127,7 @@
   - **Skills:** `ponytail` (Web Audio sin librerías ni archivos), `apple-design` (feedback no visual con mesura), `ui-ux-pro-max` (estado visible del sonido), `mobile-native` (políticas de iOS y prueba en hardware real), `systematic-debugging`.
   - **Hecho cuando:** las alertas altas y críticas suenan con su tono y respetan silencio y separación; sin sonido todo sigue siendo visible; `npm test` en verde.
 
-- [ ] **T9. "Llamar al mozo": botón en la carta y franja de llamadas en Salón**
+- [x] **T9. "Llamar al mozo": botón en la carta y franja de llamadas en Salón**
   - **Confirmada (P12, 2026-10-20).**
   - **Requisitos:** RF19 (cifra de llamadas), RF54-RF58; RNF3 (plan §5.9, §7.1 `TableService`, §7.3, §7.5 C8, §9.5 CallsStrip).
   - **Tests primero (rojo):**

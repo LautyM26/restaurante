@@ -81,3 +81,8 @@ export function useTable(): Table {
   if (!table) throw new Error('useTable debe usarse dentro de <TableProvider>')
   return table
 }
+
+/** Como `useTable`, pero `null` fuera de un `TableProvider` (piezas que solo aparecen si hay una mesa). */
+export function useOptionalTable(): Table | null {
+  return useContext(TableContext)
+}

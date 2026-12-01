@@ -8,6 +8,8 @@ import { AlertDialogHost } from '../alerts/AlertDialogHost'
 import { AlertStack } from '../alerts/AlertStack'
 import { useAlerts } from '../alerts/AlertsContext'
 import { useBoard } from '../board/BoardContext'
+import { useCalls } from '../calls/CallsContext'
+import { CallsStrip } from '../calls/CallsStrip'
 import { KanbanBoard } from '../board/KanbanBoard'
 import { useStation } from '../station/StationContext'
 import { KpiStrip } from './KpiStrip'
@@ -21,6 +23,7 @@ export function PanelShell() {
   const { station } = useStation()
   const { items, lastUpdatedAt, counts, focusOrder, acknowledgeCancel } = useBoard()
   const { criticalPending } = useAlerts()
+  const calls = useCalls()
   const pending = station ? titleCount(items.map((item) => ({ ...item.order, status: item.status })), station) : 0
   useTitleBadge(pending, station ?? 'kitchen')
   useWakeLock()
@@ -30,7 +33,8 @@ export function PanelShell() {
     <div className="flex min-h-svh flex-col bg-coal-950 text-bone-50 md:h-svh md:overflow-hidden">
       <PanelTopBar updatedAt={lastUpdatedAt} criticalPending={criticalPending} />
       <OfflineBanner />
-      <KpiStrip station={station} counts={counts} />
+      <KpiStrip station={station} counts={counts} callsCount={calls.enabled ? calls.count : undefined} />
+      <CallsStrip />
       <main className="flex min-h-0 flex-1 flex-col px-4 pb-[max(1rem,env(safe-area-inset-bottom))] md:px-6">
         <h1 className="sr-only">
           {RESTAURANT.name} · {t(station === 'kitchen' ? 'panel.station.kitchen' : 'panel.station.floor')}

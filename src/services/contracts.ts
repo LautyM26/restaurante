@@ -77,6 +77,8 @@ export interface OrderService {
 export interface Services {
   menuService: MenuService
   orderService: OrderService
+  /** [P12] Llamadas de mesa; la carta lo usa para "Llamar al mozo". Opcional: sin él el botón no aparece. */
+  tableService?: TableService
 }
 
 /** Persona del personal que ingresó al panel (Spec 002, plan §7.1). */
@@ -124,22 +126,38 @@ export interface RealtimeStatusService {
   serverOffsetMs(): number
 }
 
-/** Lo que usa el panel del personal (Spec 002). Las tareas siguientes suman las llamadas de mesa. */
+/** Una llamada de mesa abierta (Spec 002 [P12], plan §7.1). Hay una sola abierta por mesa. */
+export interface WaiterCall {
+  callId: string
+  tableId: number
+  /** Hora de la última llamada (ISO). */
+  at: string
+}
+
+export type TableEvent =
+  | { type: 'table.waiter_called'; callId: string; tableId: number; at: string }
+  | { type: 'table.call_resolved'; callId: string; tableId: number; at: string }
+
+/**
+ * Servicio aparte del de pedidos para que ese contrato no cambie (RNF9). El adaptador WebSocket real comparte una
+ * sola conexión: los `order.*` van a OrderService, los `table.*` a TableService y los tipos desconocidos se ignoran.
+ */
+export interface TableService {
+  /** Si la mesa ya tiene una llamada abierta, devuelve esa con `at` actualizado (RF57). */
+  callWaiter(tableId: number): Promise<WaiterCall>
+  /** Solo personal. */
+  listOpenCalls(): Promise<WaiterCall[]>
+  /** Solo personal: la atiende y la quita en todos los dispositivos (RF56). */
+  resolveCall(callId: string): Promise<WaiterCall>
+  subscribe(listener: (event: TableEvent) => void, filter: SubscriptionFilter): () => void
+}
+
+/** Lo que usa el panel del personal (Spec 002). */
 export interface PanelServices {
   /** Ya envuelto con `withStaffAuth`: ninguna operación del personal sale sin sesión. */
   orderService: OrderService
   authService: AuthService
   realtime: RealtimeStatusService
+  /** [P12] Llamadas de mesa; sin él el panel no muestra la franja de llamadas. */
+  tableService?: TableService
 }
-
-// Extensión reservada para la Spec 002 ("Llamar al mozo", RNF9). NO se implementa en la 001:
-// un servicio aparte, para que el contrato de pedidos no cambie.
-//
-//   interface TableService {
-//     callWaiter(tableId: number, note?: string): Promise<{ callId: string }>
-//     subscribe(listener: (e: TableEvent) => void, filter: SubscriptionFilter): () => void
-//   }
-//   type TableEvent = { type: 'table.waiter_called'; callId: string; tableId: number; at: string }
-//
-// El adaptador WebSocket compartirá una sola conexión: los mensajes `order.*` van a los listeners de
-// OrderService, los `table.*` a los de TableService y los tipos desconocidos se ignoran.

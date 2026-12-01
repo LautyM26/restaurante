@@ -77,3 +77,34 @@ describe('KpiStrip', () => {
     await expectNoA11yViolations(container)
   })
 })
+
+describe('KpiStrip: cifra de llamadas del Salón (RF19, [P12])', () => {
+  const withCalls = (callsCount?: number, station: Station = 'floor') => (
+    <I18nProvider>
+      <KpiStrip station={station} counts={counts()} callsCount={callsCount} />
+    </I18nProvider>
+  )
+
+  it('Salón con llamadas: suma "Llamadas" como cuarta cifra', () => {
+    renderPanel(withCalls(2))
+    expect(screen.getByText('2 llamadas')).toBeInTheDocument()
+    expect(screen.getAllByRole('listitem')).toHaveLength(4)
+  })
+
+  it('singular con una y tono de alerta solo si es mayor que 0', () => {
+    const { rerender } = renderPanel(withCalls(1))
+    const item = () => screen.getByText(/llamadas?$/).closest('li')!
+    expect(screen.getByText('1 llamada')).toBeInTheDocument()
+    expect(item()).toHaveAttribute('data-tone', 'alert')
+    rerender(withCalls(0))
+    expect(screen.getByText('0 llamadas')).toBeInTheDocument()
+    expect(item()).not.toHaveAttribute('data-tone', 'alert')
+  })
+
+  it('sin la cifra (sin servicio de llamadas) y en Cocina no aparece', () => {
+    const { rerender } = renderPanel(withCalls(undefined))
+    expect(screen.queryByText(/llamadas?$/)).not.toBeInTheDocument()
+    rerender(withCalls(3, 'kitchen'))
+    expect(screen.queryByText(/llamadas?$/)).not.toBeInTheDocument()
+  })
+})
