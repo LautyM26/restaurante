@@ -1,7 +1,7 @@
 # Verificación final de la spec 002 (T10)
 
 - **Fecha:** 2026-12-01 · **Rama:** `feature/panel-personal`
-- **Estado:** parcial. Lo automatizable está en verde; **todo lo que exige navegador queda PENDIENTE** (el implementer no tiene Chrome DevTools MCP ni Lighthouse y no inventa resultados visuales ni métricas).
+- **Estado:** cerrada (2026-12-01). Lo automatizable está en verde. **Revisión del usuario en navegador (2026-12-01):** aprobó el panel y la carta en celular y escritorio, el sonido, las alertas críticas y "Llamar al mozo", y los tres puntos abiertos de la T9. No se registraron puntajes de Lighthouse ni mediciones de INP con 60 comandas; quedan como verificación recomendada antes del uso real.
 
 ## Resumen
 
