@@ -5,7 +5,9 @@ import { isDelayed } from '../../domain/delay'
 import type { Order } from '../../domain/types'
 import { useI18n } from '../../i18n/I18nContext'
 import { useNow } from '../../state/useNow'
+import { useOptionalTable } from '../../state/TableContext'
 import { StatusPill } from '../../ui/StatusPill'
+import { CallWaiterButton } from '../layout/CallWaiterButton'
 import { OrderTimeline } from './OrderTimeline'
 import { SentCheck } from './SentCheck'
 
@@ -16,6 +18,9 @@ export function OrderCard({ order, highlighted = false }: { order: Order; highli
   const { t, formatPrice, formatTime, localize } = useI18n()
   const now = useNow(DELAY_CHECK_MS)
   const delayed = isDelayed(order, now)
+  const table = useOptionalTable()
+  // Solo se llama al mozo desde la mesa verificada de este dispositivo: un pedido de otra mesa no lo ofrece (P3).
+  const canCall = table?.status === 'valid' && table.tableId === order.tableId
 
   return (
     <article
@@ -41,10 +46,13 @@ export function OrderCard({ order, highlighted = false }: { order: Order; highli
       </header>
 
       {delayed && (
-        <p className="flex items-start gap-2.5 rounded-row border border-chili-400/40 p-3 text-[0.9375rem] leading-snug font-semibold text-chili-400">
-          <WarningCircle size={20} weight="fill" aria-hidden="true" className="mt-px shrink-0" />
-          {t('orders.delayed')}
-        </p>
+        <div data-delay-notice className="flex flex-col items-start gap-3 rounded-row border border-chili-400/40 p-3">
+          <p className="flex items-start gap-2.5 text-[0.9375rem] leading-snug font-semibold text-chili-400">
+            <WarningCircle size={20} weight="fill" aria-hidden="true" className="mt-px shrink-0" />
+            {t('orders.delayed')}
+          </p>
+          {canCall && <CallWaiterButton />}
+        </div>
       )}
 
       {order.status === 'cancelled' ? (

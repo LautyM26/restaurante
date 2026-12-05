@@ -15,3 +15,8 @@ export function useServices(): Services {
   if (!services) throw new Error('useServices debe usarse dentro de <ServicesProvider>')
   return services
 }
+
+/** Como `useServices`, pero `null` fuera de un `ServicesProvider`. */
+export function useOptionalServices(): Services | null {
+  return useContext(ServicesContext)
+}

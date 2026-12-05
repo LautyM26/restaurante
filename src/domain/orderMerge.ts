@@ -4,7 +4,10 @@ import type { Order } from './types'
 /** Gana el pedido con `updatedAt` más nuevo; con igual o más viejo se queda el actual. */
 export function mergeOrder(current: Order | undefined, incoming: Order): Order {
   if (!current) return incoming
-  return Date.parse(incoming.updatedAt) > Date.parse(current.updatedAt) ? incoming : current
+  const diff = Date.parse(incoming.updatedAt) - Date.parse(current.updatedAt)
+  // Empate en el mismo milisegundo: el historial solo crece, así que el más largo es el más reciente.
+  if (diff === 0) return incoming.statusHistory.length > current.statusHistory.length ? incoming : current
+  return diff > 0 ? incoming : current
 }
 
 /** Incorpora pedidos a la lista (uno por id, aplicando mergeOrder), del más nuevo al más viejo por creación. */

@@ -4,7 +4,9 @@ import { PENDING_DELAY_MINUTES } from '../../../src/domain/delay'
 import { formatTime } from '../../../src/i18n/format'
 import { OrderCard } from '../../../src/features/orders/OrderCard'
 import type { Order } from '../../../src/domain/types'
+import { createFakeTableService } from '../../fixtures/fakeTableService'
 import { makeOrder } from '../../fixtures/orders'
+import { createTestServices } from '../../fixtures/services'
 import { expectNoA11yViolations, renderWithProviders } from '../../utils'
 
 const CREATED = '2026-10-11T12:00:00.000Z'
@@ -161,6 +163,61 @@ describe('OrderCard: un pedido en "Mis pedidos" (RF28-RF31, RF48)', () => {
     ['pending', true],
   ] as const)('no tiene violaciones de accesibilidad (%s, destacado: %s)', async (status, highlighted) => {
     const { container } = renderCard(withItems({ status }), { highlighted })
+    await expectNoA11yViolations(container)
+  })
+})
+
+describe('OrderCard: "Llamar al mozo" en el aviso de demora (RF54)', () => {
+  beforeEach(() => {
+    window.localStorage.clear()
+    window.sessionStorage.clear()
+  })
+  afterEach(() => vi.useRealTimers())
+
+  const renderWithCall = (order: Order, { url = '/?mesa=12', withService = true } = {}) =>
+    renderWithProviders(<OrderCard order={order} />, {
+      url,
+      services: createTestServices(undefined, undefined, withService ? createFakeTableService() : undefined),
+      i18n: true,
+      table: true,
+    })
+
+  it('dentro del aviso de demora aparece el botón para llamar al mozo', async () => {
+    vi.useFakeTimers({ now: createdMs + 11 * 60_000, toFake: ['Date'] })
+    renderWithCall(makeOrder())
+    const button = await screen.findByRole('button', { name: 'Llamar al mozo' })
+    expect(button.closest('[data-delay-notice]')).toContainElement(screen.getByText(DELAYED))
+  })
+
+  it('sin demora no hay botón', async () => {
+    vi.useFakeTimers({ now: createdMs + 2 * 60_000, toFake: ['Date'] })
+    renderWithCall(makeOrder())
+    await screen.findByText('Mesa 12')
+    expect(screen.queryByRole('button', { name: 'Llamar al mozo' })).not.toBeInTheDocument()
+  })
+
+  it('un pedido de otra mesa no ofrece llamar desde esta (P3)', async () => {
+    vi.useFakeTimers({ now: createdMs + 11 * 60_000, toFake: ['Date'] })
+    renderWithCall(makeOrder({ tableId: 5 }))
+    await screen.findByText(DELAYED)
+    expect(screen.queryByRole('button', { name: 'Llamar al mozo' })).not.toBeInTheDocument()
+  })
+
+  it('sin mesa verificada o sin servicio, el aviso queda como antes', async () => {
+    vi.useFakeTimers({ now: createdMs + 11 * 60_000, toFake: ['Date'] })
+    const { unmount } = renderWithCall(makeOrder(), { url: '/' })
+    expect(screen.getByText(DELAYED)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Llamar al mozo' })).not.toBeInTheDocument()
+    unmount()
+    renderWithCall(makeOrder(), { withService: false })
+    expect(screen.getByText(DELAYED)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Llamar al mozo' })).not.toBeInTheDocument()
+  })
+
+  it('no tiene violaciones de accesibilidad con el botón', async () => {
+    vi.useFakeTimers({ now: createdMs + 11 * 60_000, toFake: ['Date'] })
+    const { container } = renderWithCall(withItems())
+    await screen.findByRole('button', { name: 'Llamar al mozo' })
     await expectNoA11yViolations(container)
   })
 })

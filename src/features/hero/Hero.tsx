@@ -13,6 +13,7 @@ import { GlowButton } from '../../ui/GlowButton'
 import { introProps, prefersReducedMotion } from '../../ui/motion'
 import { TableBadge } from '../../ui/TableBadge'
 import { useMediaQuery } from '../../ui/useMediaQuery'
+import { CallWaiterButton } from '../layout/CallWaiterButton'
 import { DishRing } from './DishRing'
 import { EmberField } from './EmberField'
 
@@ -42,8 +43,10 @@ export function Hero({ menu, intro = false }: HeroProps) {
 
       <div className="relative flex flex-1 flex-col items-start justify-center gap-3 pt-2 md:items-center md:text-center">
         {table.status === 'valid' && (
-          <motion.div {...introProps(intro, 'badge', compact)}>
+          // La mesa y, al lado, "Llamar al mozo" (RF54); en pantallas angostas el botón baja a otra línea.
+          <motion.div data-table-row className="flex flex-wrap items-center gap-2 md:justify-center" {...introProps(intro, 'badge', compact)}>
             <TableBadge tableId={table.tableId} />
+            <CallWaiterButton />
           </motion.div>
         )}
 

@@ -16,6 +16,7 @@
   --color-ember-700: #8f3510; /* decorativo, no texto */
   --color-herb-400: #8fcf8a;
   --color-chili-400: #ff6b5e;
+  --color-bone-200: #e6ddd2; /* hover de la píldora hueso del panel */
   --color-hairline: rgb(255 240 225 / 0.1); /* bordes de 1 px (decorativo); sube con prefers-contrast */
 
   /* Tipografías autoalojadas con @fontsource */
@@ -33,6 +34,7 @@
   --radius-row: 16px;
   --radius-badge: 12px;
   --radius-sheet: 28px;
+  --radius-column: 20px; /* columnas del tablero del panel */
 
   /* Capas; las hojas viven en el top layer de <dialog> */
   --z-stage: 0;
@@ -42,6 +44,8 @@
   --z-top-bar: 30;
   --z-toast: 35;
   --z-cart-bar: 40;
+  --z-banner: 32; /* OfflineBanner del panel */
+  --z-alerts: 45; /* AlertStack del panel */
 }
 
 /* Base nativa móvil (plan §11, skill mobile-native) */
@@ -109,6 +113,31 @@
     box-shadow:
       0 8px 24px rgb(0 0 0 / 0.35),
       inset 0 1px 0 rgb(255 240 225 / 0.06);
+  }
+}
+
+/* Inputs del ingreso del panel (plan §9.5 LoginScreen): píldora de 52 px con fondo tenue que sube al enfocar.
+   El texto de 16 px (base) evita el zoom automático de iOS. */
+@layer components {
+  .input-pill {
+    display: block;
+    width: 100%;
+    height: 52px;
+    padding: 0 1.25rem;
+    border: 1px solid var(--color-hairline);
+    border-radius: 9999px;
+    background-color: rgb(255 240 225 / 0.06);
+    color: var(--color-bone-50);
+    transition: background-color 160ms var(--ease-out-strong);
+  }
+
+  .input-pill:hover,
+  .input-pill:focus {
+    background-color: rgb(255 240 225 / 0.1);
+  }
+
+  .input-pill[aria-invalid="true"] {
+    border-color: var(--color-chili-400);
   }
 }
 
@@ -279,4 +308,227 @@
   .btn-ember:hover:not(:disabled, [aria-busy="true"]) {
     transform: none;
   }
+}
+
+/* Panel (plan §9.5 KpiStrip y §9.6): divisor diagonal entre cifras, solo desde 768 px, y escala tipográfica
+   mayor en monitores grandes (≥ 1600 px, P19). */
+@layer components {
+  .kpi-divider {
+    display: none;
+  }
+
+  @media (min-width: 768px) {
+    .kpi-divider {
+      display: block;
+      position: absolute;
+      top: 50%;
+      right: 0;
+      width: 4rem;
+      height: 1px;
+      background-color: var(--color-hairline);
+      transform: translateX(50%) rotate(20deg);
+      pointer-events: none;
+    }
+
+    .kpi-divider[data-tilt="down"] {
+      transform: translateX(50%) rotate(-20deg);
+    }
+  }
+}
+
+@media (min-width: 1600px) {
+  html.panel {
+    font-size: 112.5%;
+  }
+}
+
+/* Tablero del panel (plan §9.5 PillAction, OrderTicket y KanbanColumn; §10). */
+@layer components {
+  /* Píldora hueso de la acción principal: texto coal-950, círculo con flecha que rota de -45° a 0° (200 ms). */
+  .btn-bone {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0 0.75rem 0 1.5rem;
+    border-radius: 9999px;
+    background-color: var(--color-bone-50);
+    color: var(--color-coal-950);
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: 0.005em;
+    text-align: left;
+    cursor: pointer;
+    transition:
+      background-color 160ms var(--ease-out-strong),
+      transform 120ms var(--ease-out-strong);
+  }
+
+  .btn-bone__arrow {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 9999px;
+    background-color: var(--color-coal-950);
+    color: var(--color-bone-50);
+    transform: rotate(-45deg);
+    transition: transform 200ms var(--ease-out-strong);
+  }
+
+  .btn-bone:active:not(:disabled, [aria-busy="true"]) {
+    transform: scale(0.97);
+  }
+
+  .btn-bone:active:not(:disabled, [aria-busy="true"]) .btn-bone__arrow {
+    transform: rotate(0deg);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .btn-bone:hover:not(:disabled, [aria-busy="true"]) {
+      background-color: var(--color-bone-200);
+    }
+
+    .btn-bone:hover:not(:disabled, [aria-busy="true"]) .btn-bone__arrow {
+      transform: rotate(0deg);
+    }
+  }
+
+  /* Entregar en Cocina: misma forma, sin relleno. */
+  .btn-bone--secondary {
+    background-color: transparent;
+    color: var(--color-bone-50);
+    box-shadow: inset 0 0 0 1px var(--color-hairline);
+  }
+
+  .btn-bone--secondary .btn-bone__arrow {
+    background-color: var(--color-coal-700);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .btn-bone--secondary:hover:not(:disabled, [aria-busy="true"]) {
+      background-color: rgb(255 240 225 / 0.08);
+    }
+  }
+
+  .btn-bone:disabled {
+    background-color: var(--color-coal-700);
+    color: var(--color-ash-500);
+    box-shadow: none;
+    cursor: not-allowed;
+  }
+
+  .btn-bone:disabled .btn-bone__arrow {
+    background-color: var(--color-coal-800);
+    color: var(--color-ash-500);
+  }
+
+  .btn-bone[aria-busy="true"] {
+    cursor: progress;
+  }
+
+  .btn-bone[aria-busy="true"] .btn-bone__arrow {
+    transform: rotate(0deg);
+  }
+
+  /* Tarjeta "comanda": superficie coal-800 con borde (la diferencia con la columna es de 1,08:1). */
+  .ticket {
+    position: relative;
+    overflow: hidden;
+    border-radius: var(--radius-row);
+    border: 1px solid var(--color-hairline);
+    background-color: var(--color-coal-800);
+  }
+
+  .ticket[data-delayed="true"]::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 4px;
+    background-color: var(--color-chili-400);
+  }
+
+  /* Resaltado de RF39: el borde ember-500 se apaga por opacidad en 1,2 s. */
+  .ticket[data-highlight="true"]::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    border: 2px solid var(--color-ember-500);
+    pointer-events: none;
+    animation: ticket-highlight 1.2s var(--ease-out-strong) forwards;
+  }
+
+  /* Sello "Cancelado" (RF35): velo oscuro con el texto rotado. */
+  .ticket-veil {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    padding: 1rem;
+    background-color: rgb(12 10 9 / 0.75);
+  }
+
+  .ticket-stamp {
+    transform: rotate(-6deg);
+    padding: 0.25rem 1rem;
+    border: 2px solid var(--color-chili-400);
+    border-radius: 0.5rem;
+    color: var(--color-chili-400);
+    font-family: var(--font-display);
+    font-size: 1.75rem;
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: 0.04em;
+    text-align: center;
+    text-transform: uppercase;
+    overflow-wrap: anywhere;
+  }
+
+  /* Cuerpo desplazable de una columna: se desvanece abajo solo cuando hay más contenido. */
+  .column-fade[data-overflow="true"] {
+    -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 32px), transparent);
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 32px), transparent);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .btn-bone,
+    .btn-bone__arrow {
+      transition: none;
+    }
+
+    .btn-bone:active:not(:disabled, [aria-busy="true"]) {
+      transform: none;
+    }
+  }
+}
+
+@keyframes ticket-highlight {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* Barra de tiempo restante de un aviso (AlertStack): solo `transform`, lineal; la duración y la pausa van en línea. */
+@keyframes alert-timer {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+.alert-timer {
+  animation: alert-timer linear forwards;
 }

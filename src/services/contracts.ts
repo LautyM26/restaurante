@@ -20,6 +20,10 @@ export type ServiceErrorCode =
   | 'IDEMPOTENCY_CONFLICT'
   | 'INVALID_TRANSITION'
   | 'STATUS_CONFLICT'
+  // Autenticación del personal (Spec 002, plan §7.1)
+  | 'UNAUTHORIZED'
+  | 'INVALID_CREDENTIALS'
+  | 'RATE_LIMITED'
 
 export interface ServiceErrorDetails {
   /** LINES_REJECTED: cada línea rechazada con su motivo. */
@@ -29,6 +33,8 @@ export interface ServiceErrorDetails {
   priceLines?: { lineId: string; unitPriceCents: number }[]
   /** STATUS_CONFLICT: el pedido tal como está ahora. */
   order?: Order
+  /** RATE_LIMITED: segundos hasta poder volver a intentar el ingreso. */
+  retryAfterSec?: number
 }
 
 /** Error tipado de los servicios; la interfaz lo traduce a mensajes (plan §7.1). */
@@ -71,16 +77,87 @@ export interface OrderService {
 export interface Services {
   menuService: MenuService
   orderService: OrderService
+  /** [P12] Llamadas de mesa; la carta lo usa para "Llamar al mozo". Opcional: sin él el botón no aparece. */
+  tableService?: TableService
 }
 
-// Extensión reservada para la Spec 002 ("Llamar al mozo", RNF9). NO se implementa en la 001:
-// un servicio aparte, para que el contrato de pedidos no cambie.
-//
-//   interface TableService {
-//     callWaiter(tableId: number, note?: string): Promise<{ callId: string }>
-//     subscribe(listener: (e: TableEvent) => void, filter: SubscriptionFilter): () => void
-//   }
-//   type TableEvent = { type: 'table.waiter_called'; callId: string; tableId: number; at: string }
-//
-// El adaptador WebSocket compartirá una sola conexión: los mensajes `order.*` van a los listeners de
-// OrderService, los `table.*` a los de TableService y los tipos desconocidos se ignoran.
+/** Persona del personal que ingresó al panel (Spec 002, plan §7.1). */
+export interface StaffUser {
+  id: string
+  name: string
+  email: string
+  restaurant: { slug: string; name: string }
+}
+
+/** Sesión del personal tal como la ve la interfaz: SIN token (solo vive dentro de `AuthService`, plan §15.1). */
+export interface StaffSession {
+  user: StaffUser
+  expiresAt: string
+}
+
+export type AuthState =
+  | { status: 'restoring' }
+  | { status: 'signedOut' }
+  | { status: 'signedIn'; session: StaffSession }
+  | { status: 'expired'; user: StaffUser }
+
+export interface AuthService {
+  getState(): AuthState
+  subscribe(listener: (state: AuthState) => void): () => void
+  /** Al abrir el panel: recupera la sesión con lo que haya guardado (cookie de renovación en el real). */
+  restore(): Promise<AuthState>
+  /** Rechaza con INVALID_CREDENTIALS | RATE_LIMITED | NETWORK | SERVER. */
+  login(email: string, password: string): Promise<StaffSession>
+  /** Siempre limpia lo local, aunque falle la red. */
+  logout(): Promise<void>
+  /** SOLO para adaptadores y `withStaffAuth`. Renueva si vence en menos de 60 s; `null` si la sesión no es renovable. */
+  getAccessToken(): Promise<string | null>
+  /** El servidor respondió 401: intenta renovar una vez; `false` deja el estado en 'expired'. */
+  handleUnauthorized(): Promise<boolean>
+}
+
+/** Estado de la conexión en tiempo real, tal como lo ve la interfaz (RNF8): no sabe de sockets. */
+export type RealtimeStatus = 'live' | 'connecting' | 'offline'
+
+export interface RealtimeStatusService {
+  getStatus(): RealtimeStatus
+  subscribe(listener: (status: RealtimeStatus) => void): () => void
+  /** Hora del servidor menos hora local, en ms (0 si no se conoce). CL29 */
+  serverOffsetMs(): number
+}
+
+/** Una llamada de mesa abierta (Spec 002 [P12], plan §7.1). Hay una sola abierta por mesa. */
+export interface WaiterCall {
+  callId: string
+  tableId: number
+  /** Hora de la última llamada (ISO). */
+  at: string
+}
+
+export type TableEvent =
+  | { type: 'table.waiter_called'; callId: string; tableId: number; at: string }
+  | { type: 'table.call_resolved'; callId: string; tableId: number; at: string }
+
+/**
+ * Servicio aparte del de pedidos para que ese contrato no cambie (RNF9). El adaptador WebSocket real comparte una
+ * sola conexión: los `order.*` van a OrderService, los `table.*` a TableService y los tipos desconocidos se ignoran.
+ */
+export interface TableService {
+  /** Si la mesa ya tiene una llamada abierta, devuelve esa con `at` actualizado (RF57). */
+  callWaiter(tableId: number): Promise<WaiterCall>
+  /** Solo personal. */
+  listOpenCalls(): Promise<WaiterCall[]>
+  /** Solo personal: la atiende y la quita en todos los dispositivos (RF56). */
+  resolveCall(callId: string): Promise<WaiterCall>
+  subscribe(listener: (event: TableEvent) => void, filter: SubscriptionFilter): () => void
+}
+
+/** Lo que usa el panel del personal (Spec 002). */
+export interface PanelServices {
+  /** Ya envuelto con `withStaffAuth`: ninguna operación del personal sale sin sesión. */
+  orderService: OrderService
+  authService: AuthService
+  realtime: RealtimeStatusService
+  /** [P12] Llamadas de mesa; sin él el panel no muestra la franja de llamadas. */
+  tableService?: TableService
+}

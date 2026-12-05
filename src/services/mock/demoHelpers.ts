@@ -7,11 +7,22 @@
 //   window.__demo.setPrice('flan', 650000)       precio en centavos
 //   window.__demo.setAvailable('flan', false)    agota (o repone) un plato
 //   window.__demo.reset()                        borra pedidos y cambios de la carta
+//
+// Panel del personal (Spec 002, plan §7.4), solo si se pasa el `authService`:
+//   window.__demo.expireToken()                  el token vence: la próxima acción lo renueva en silencio
+//   window.__demo.revokeSession()                la sesión se revoca: la próxima acción muestra "sesión vencida"
+//   window.__demo.setConnection('offline')       fuerza 'live' | 'connecting' | 'offline'; null vuelve a seguir al navegador
+//   window.__demo.cancelAsCustomer('K7F2')       cancela como el cliente (solo en pending): "Cancelado por el cliente"
+//   window.__demo.callWaiter(12)                 llamada de mesa sin abrir la carta (con `tableService`)
 import { ORDER_FLOW, isFinal, stepIndex } from '../../domain/orderStatus'
 import type { Order, OrderStatus } from '../../domain/types'
 import { ServiceError } from '../contracts'
+import type { RealtimeStatus, WaiterCall } from '../contracts'
+import type { MockAuthService } from './mockAuthService'
 import type { MockMenuService } from './mockMenuService'
 import type { MockOrderService } from './mockOrderService'
+import type { MockRealtimeStatus } from './mockRealtimeStatus'
+import type { MockTableService } from './mockTableService'
 
 export interface DemoHelpers {
   list(): Promise<Order[]>
@@ -20,6 +31,16 @@ export interface DemoHelpers {
   setPrice(dishId: string, priceCents: number): void
   setAvailable(dishId: string, available: boolean): void
   reset(): Promise<void>
+  /** Solo en el panel. */
+  expireToken?(): void
+  /** Solo en el panel. */
+  revokeSession?(): void
+  /** Solo en el panel. */
+  setConnection?(status: RealtimeStatus | null): void
+  /** Solo en el panel. */
+  cancelAsCustomer?(codeOrId: string): Promise<Order>
+  /** Solo con `tableService`. */
+  callWaiter?(tableId: number): Promise<WaiterCall>
 }
 
 declare global {
@@ -31,6 +52,12 @@ declare global {
 interface DemoServices {
   menuService: MockMenuService
   orderService: MockOrderService
+  /** Solo en el panel del personal: suma `expireToken` y `revokeSession`. */
+  authService?: Pick<MockAuthService, 'expireToken' | 'revokeSession'>
+  /** Solo en el panel del personal: suma `setConnection` y `cancelAsCustomer`. */
+  realtime?: Pick<MockRealtimeStatus, 'force'>
+  /** [P12] Suma `callWaiter` y hace que `reset` borre también las llamadas. */
+  tableService?: Pick<MockTableService, 'callWaiter' | 'reset'>
 }
 
 export interface InstallOptions {
@@ -41,7 +68,7 @@ export interface InstallOptions {
 
 /** Instala `window.__demo` y lo devuelve; fuera de desarrollo no hace nada y devuelve `undefined`. */
 export function installDemoHelpers(
-  { menuService, orderService }: DemoServices,
+  { menuService, orderService, authService, realtime, tableService }: DemoServices,
   { isDev = import.meta.env.DEV, target = window }: InstallOptions = {},
 ): DemoHelpers | undefined {
   if (!isDev) return undefined
@@ -74,8 +101,21 @@ export function installDemoHelpers(
     async reset() {
       orderService.reset()
       menuService.resetOverrides()
+      tableService?.reset()
     },
   }
+  if (authService) {
+    demo.expireToken = () => authService.expireToken()
+    demo.revokeSession = () => authService.revokeSession()
+  }
+  if (realtime) {
+    demo.setConnection = (status) => realtime.force(status)
+    demo.cancelAsCustomer = async (codeOrId) => {
+      const order = await find(codeOrId)
+      return orderService.cancelByCustomer(order.id, order.clientRequestId)
+    }
+  }
+  if (tableService) demo.callWaiter = (tableId) => tableService.callWaiter(tableId)
   target.__demo = demo
   return demo
 }

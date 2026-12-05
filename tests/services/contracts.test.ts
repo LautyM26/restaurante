@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ServiceError } from '../../src/services/contracts'
+import type { ServiceErrorCode } from '../../src/services/contracts'
 import contractsSource from '../../src/services/contracts.ts?raw'
 import { makeOrder } from '../fixtures/orders'
 
@@ -29,6 +30,15 @@ describe('ServiceError', () => {
     const order = makeOrder({ status: 'preparing' })
     const conflict = new ServiceError('STATUS_CONFLICT', 'Estado distinto', { order })
     expect(conflict.details?.order).toBe(order)
+  })
+
+  it('los códigos de autenticación existen y RATE_LIMITED conserva retryAfterSec (RF4, RF9)', () => {
+    const codes: ServiceErrorCode[] = ['UNAUTHORIZED', 'INVALID_CREDENTIALS', 'RATE_LIMITED']
+    for (const code of codes) expect(new ServiceError(code, 'x').code).toBe(code)
+
+    const limited = new ServiceError('RATE_LIMITED', 'Demasiados intentos', { retryAfterSec: 42 })
+    expect(limited.details?.retryAfterSec).toBe(42)
+    expect(new ServiceError('INVALID_CREDENTIALS', 'x').details?.retryAfterSec).toBeUndefined()
   })
 })
 

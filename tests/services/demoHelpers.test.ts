@@ -3,7 +3,10 @@ import type { CreateOrderInput, Order } from '../../src/domain/types'
 import { ServiceError } from '../../src/services/contracts'
 import { installDemoHelpers } from '../../src/services/mock/demoHelpers'
 import type { DemoHelpers } from '../../src/services/mock/demoHelpers'
+import { createMockAuthService } from '../../src/services/mock/mockAuthService'
 import { createMockMenuService } from '../../src/services/mock/mockMenuService'
+import { createMockRealtimeStatus } from '../../src/services/mock/mockRealtimeStatus'
+import { createMockTableService } from '../../src/services/mock/mockTableService'
 import { createMockOrderService } from '../../src/services/mock/mockOrderService'
 import { createSafeStorage } from '../../src/services/storage'
 import { createFakeChannelHub } from '../fixtures/fakeChannel'
@@ -65,6 +68,54 @@ describe('instalación (solo con DEV)', () => {
 
     expect(result).toBeUndefined()
     expect(target.__demo).toBeUndefined()
+  })
+})
+
+describe('ayudas del panel: expireToken y revokeSession (solo DEV, plan §7.4)', () => {
+  function panelSetup(isDev = true) {
+    const backing = createMemoryStorage()
+    const storage = createSafeStorage(() => backing)
+    const menuService = createMockMenuService({ storage, latencyMs: 0 })
+    const orderService = createMockOrderService({ storage, latencyMs: 0, autoAdvance: false, menuService, channelFactory: undefined })
+    const authService = createMockAuthService({ storage, latencyMs: 0 })
+    const target: { __demo?: DemoHelpers } = {}
+    const demo = installDemoHelpers({ menuService, orderService, authService }, { isDev, target })
+    return { authService, target, demo }
+  }
+
+  it('en DEV con authService suma expireToken y revokeSession a window.__demo', () => {
+    const { target, demo } = panelSetup()
+    expect(Object.keys(demo!).sort()).toEqual([
+      'advance', 'expireToken', 'list', 'reset', 'revokeSession', 'setAvailable', 'setPrice', 'setStatus',
+    ])
+    expect(target.__demo).toBe(demo)
+  })
+
+  it('fuera de DEV no instala nada, tampoco las del panel', () => {
+    const { target, demo } = panelSetup(false)
+    expect(demo).toBeUndefined()
+    expect(target.__demo).toBeUndefined()
+  })
+
+  it('expireToken: el próximo getAccessToken renueva y la sesión sigue', async () => {
+    const { authService, demo } = panelSetup()
+    await authService.login('demo@fogon.test', 'fogon')
+    const first = await authService.getAccessToken()
+
+    demo!.expireToken!()
+
+    expect(await authService.getAccessToken()).not.toBe(first)
+    expect(authService.getState().status).toBe('signedIn')
+  })
+
+  it('revokeSession: el próximo getAccessToken da null y el estado pasa a expired', async () => {
+    const { authService, demo } = panelSetup()
+    await authService.login('demo@fogon.test', 'fogon')
+
+    demo!.revokeSession!()
+
+    expect(await authService.getAccessToken()).toBeNull()
+    expect(authService.getState().status).toBe('expired')
   })
 })
 
@@ -174,5 +225,86 @@ describe('reset', () => {
     expect(await demo.list()).toEqual([])
     const flan = (await menuService.getMenu()).dishes.find((d) => d.id === 'flan')
     expect(flan?.priceCents).toBe(590000)
+  })
+})
+
+describe('ayudas del panel: setConnection y cancelAsCustomer (solo DEV, plan §7.4)', () => {
+  function realtimeSetup() {
+    const backing = createMemoryStorage()
+    const storage = createSafeStorage(() => backing)
+    const menuService = createMockMenuService({ storage, latencyMs: 0 })
+    const orderService = createMockOrderService({ storage, latencyMs: 0, autoAdvance: false, menuService, channelFactory: undefined })
+    const realtime = createMockRealtimeStatus({ target: new EventTarget(), isOnline: () => true })
+    const demo = installDemoHelpers({ menuService, orderService, realtime }, { target: {} })!
+    return { orderService, realtime, demo }
+  }
+
+  it('con realtime suma setConnection y cancelAsCustomer', () => {
+    const { demo } = realtimeSetup()
+    expect(Object.keys(demo).sort()).toEqual([
+      'advance', 'cancelAsCustomer', 'list', 'reset', 'setAvailable', 'setConnection', 'setPrice', 'setStatus',
+    ])
+  })
+
+  it('setConnection fuerza el estado y null vuelve a seguir al navegador', () => {
+    const { demo, realtime } = realtimeSetup()
+    demo.setConnection!('offline')
+    expect(realtime.getStatus()).toBe('offline')
+    demo.setConnection!('connecting')
+    expect(realtime.getStatus()).toBe('connecting')
+    demo.setConnection!(null)
+    expect(realtime.getStatus()).toBe('live')
+  })
+
+  it('cancelAsCustomer cancela por código como el cliente, con by: customer', async () => {
+    const { demo, orderService } = realtimeSetup()
+    const order = await orderService.createOrder(flanOrder({ clientRequestId: 'req-7' }))
+
+    const cancelled = await demo.cancelAsCustomer!(order.code.toLowerCase())
+
+    expect(cancelled.status).toBe('cancelled')
+    expect(cancelled.statusHistory.at(-1)?.by).toBe('customer')
+  })
+
+  it('cancelAsCustomer de un pedido que ya no está en pending es INVALID_TRANSITION', async () => {
+    const { demo, orderService } = realtimeSetup()
+    const order = await orderService.createOrder(flanOrder())
+    await orderService.updateOrderStatus(order.id, 'accepted', 'pending')
+    await expect(demo.cancelAsCustomer!(order.code)).rejects.toMatchObject({ code: 'INVALID_TRANSITION' })
+  })
+})
+
+describe('ayuda del panel: callWaiter (solo DEV, plan §7.4 [P12])', () => {
+  function tableSetup(withTables = true) {
+    const backing = createMemoryStorage()
+    const storage = createSafeStorage(() => backing)
+    const menuService = createMockMenuService({ storage, latencyMs: 0 })
+    const orderService = createMockOrderService({ storage, latencyMs: 0, autoAdvance: false, menuService, channelFactory: undefined })
+    const tableService = createMockTableService({ storage, latencyMs: 0, channelFactory: undefined })
+    const demo = installDemoHelpers({ menuService, orderService, ...(withTables ? { tableService } : {}) }, { target: {} })!
+    return { demo, tableService }
+  }
+
+  it('callWaiter(12) abre una llamada de esa mesa sin abrir la carta', async () => {
+    const { demo, tableService } = tableSetup()
+    const call = await demo.callWaiter!(12)
+    expect(call.tableId).toBe(12)
+    expect(await tableService.listOpenCalls()).toEqual([call])
+  })
+
+  it('una mesa inexistente se rechaza con INVALID_TABLE', async () => {
+    const { demo } = tableSetup()
+    await expect(demo.callWaiter!(99)).rejects.toMatchObject({ code: 'INVALID_TABLE' })
+  })
+
+  it('reset también borra las llamadas', async () => {
+    const { demo, tableService } = tableSetup()
+    await demo.callWaiter!(3)
+    await demo.reset()
+    expect(await tableService.listOpenCalls()).toEqual([])
+  })
+
+  it('sin tableService no existe la ayuda', () => {
+    expect(tableSetup(false).demo.callWaiter).toBeUndefined()
   })
 })
